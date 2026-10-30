@@ -1,7 +1,7 @@
 from . import app
 from flask import render_template
 from flask import redirect, url_for, request, jsonify, stream_with_context, Response
-from .ai_agent import AI_request
+from .ai_agent import AIAgent
 from . import utils
 from .DataBase import core
 import json
@@ -13,6 +13,9 @@ from sqlalchemy.exc import OperationalError
 # получаем текущуию директорию
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
+
+# объект для запросов к ИИ
+ai_agent = AIAgent()
 
 
 @app.errorhandler(OperationalError)
@@ -55,7 +58,7 @@ def user_input():
     # отдаем стрим клиенту и параллельно собираем ответ ИИ,
     # после окончания стрима ответ один раз сохраняется в БД
     stream = utils.stream_and_collect(
-        AI_request(textarea, model="gpt-5.4-mini", stream=True),
+        ai_agent.request(textarea, model="gpt-5.4-mini", stream=True),
         on_finish=lambda content: save_ai_message(content, data)
     )
     stream = stream_with_context(stream)

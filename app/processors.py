@@ -1,4 +1,4 @@
-from .ai_agent import AI_request
+from .ai_agent import AIAgent
 from datetime import datetime
 from .DataBase.core import DataBaseManager
 from .DataBase.models import Messages, Chat
@@ -9,6 +9,7 @@ from sqlalchemy import asc
 вставит все данные в базу данных и закомитит их."""
 
 db_manager = DataBaseManager()
+ai_agent = AIAgent()
 
 def save_message(message: dict, make_summary: True | False = False) -> None:
     """Функция вставляет сообщение (все данные о нем) в БД.
@@ -41,12 +42,11 @@ def save_message(message: dict, make_summary: True | False = False) -> None:
     if make_summary:
 
         # делаем краткое содержание через ИИ
-        prompt = "Сделай краткое содержание текста, без потери смысла."
         # запрос без стриминга, сразу получаем весь текст
-        retelling = AI_request(
+        retelling = ai_agent.request(
             message["content"],
             model="free",
-            sys_prompt=prompt,
+            sys_prompt="summary",
             stream=False
         )
 

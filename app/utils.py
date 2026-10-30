@@ -9,7 +9,7 @@ def get_chunk_content(chunk: str) -> str:
     Чанк - это json от OpenRouter, текст лежит в choices[0].delta.content.
 
     Args:
-        chunk (str): один чанк из AI_request
+        chunk (str): один чанк из AIAgent.request
 
     Returns:
         str: текст чанка или пустая строка, если текста в нем нет
@@ -30,7 +30,7 @@ def stream_and_collect(
     отменил), один раз вызывает on_finish с собранным текстом.
 
     Args:
-        stream (Generator): генератор чанков из AI_request
+        stream (Generator): генератор чанков из AIAgent.request
         on_finish (Callable): функция, которая получит полный текст ответа
 
     Yields:
