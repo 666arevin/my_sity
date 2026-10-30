@@ -282,6 +282,18 @@ async function processChatMessege(event) {
     formData.append('content', Text);
     formData.append('role', 'user');
 
+    // id текущего открытого чата (хранится в атрибуте data-chat-id)
+    // если чат еще не открыт, отправляем пустую строку
+    const chat_id = ChatArea.dataset.chatId ?? '';
+    formData.append('chat_id', chat_id);
+
+    // время отправки сообщения в формате ЧЧ:ММ:СС
+    const now = new Date();
+    const message_time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+        .map(n => String(n).padStart(2, '0'))
+        .join(':');
+    formData.append('message_time', message_time);
+
     // отрисовываем сообщение пользователя на странице
     renderUserInput(Text);
     // создаеv html обьект, куда будем складывать сообщения от ИИ

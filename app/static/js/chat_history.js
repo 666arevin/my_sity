@@ -79,6 +79,8 @@ async function OpenChat(event) {
 		ChatArea.innerHTML = ''
 		// получаем id чата
 		let ChatId = event.target.id.split("-")[1];
+		// запоминаем id открытого чата в блоке чата (атрибут data-chat-id)
+		ChatArea.dataset.chatId = ChatId;
 
 		try {
 			let ChatData = await fetch(

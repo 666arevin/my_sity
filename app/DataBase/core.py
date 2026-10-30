@@ -26,7 +26,7 @@ class DataBaseManager():
         Base.metadata.create_all(engine)
 
 
-    def insert_data(self, Table: Base, content: list[dict] = None) -> None:
+    def insert_data(self, Table: Base, content: list[dict] = []) -> None:
         """Функция принимает класс, который является таблицой,
         и вставляет в аналог этого обьекта информацию в SQL
 
@@ -35,13 +35,16 @@ class DataBaseManager():
             content (list[dict]): список со словарями данных.
         """
         # проверяем что на входе есть данные
-        if content == None:
+        if content == []:
             print("Нет данных для сохранения")
             return
         
         # распаковываем словарь как именнованные значения в таблицу orm
         # данные попадут в оперативную память python (методанные)
-        data = [Table(**content)]
+        data = [
+            Table(**data)
+            for data in content
+        ]
 
         # далее мы отправляем данные в БД и комитим их
         try: 

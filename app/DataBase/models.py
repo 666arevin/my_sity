@@ -21,7 +21,7 @@ class Messages(Base):
     role: Mapped[str] = mapped_column(nullable=False)
     ai_v: Mapped[str] = mapped_column(default="None")
     content: Mapped[str] = mapped_column(nullable=True)
-    retelling: Mapped[str]
+    retelling: Mapped[str] = mapped_column(nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     message_time: Mapped[time] = mapped_column(Time, nullable=True)
 

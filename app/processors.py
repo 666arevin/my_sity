@@ -10,42 +10,50 @@ from sqlalchemy import asc
 
 db_manager = DataBaseManager()
 
-def save_user_message(message_data: dict, ai_response: str | None = None) -> None:
-    """Сохраняет сообщение в базу данных.
-    Сохраняемые параметра: роль, краткое содержание, контент, текущие, время сообщения.
+def save_message(message: dict, make_summary: True | False = False) -> None:
+    """Функция вставляет сообщение (все данные о нем) в БД.
+    Данные из формы клиента приходят строками, поэтому chat_id
+    и message_time приводятся к типам модели Messages.
 
     Args:
-        message_data (dict): Словарь с данными
+        message (dict): данные о сообщение (request.form.to_dict())
+        make_summary (True | False): _description_. Defaults to False.
+
+    Raises:
+        ValueError: если chat_id не число,
+            либо message_time не в формате ЧЧ:ММ:СС.
     """
-    # берем текущее время и добавляем в словарь
-    message_time = datetime.now().strftime("%H:%M") 
-    message_data["message_time"] = message_time
 
-    # добавлем id чата (пока что все сообщения относятся к 11 чату)
-    message_data["chat_id"] = 11
+    # если id чата нет, значит у пользователя нет сессии,
+    # такое сообщение не сохраняем
+    if not message.get("chat_id"):
+        return
 
-    # разделяем сообщение от ИИ и от пользователя
-    # если ai_response не пустое значит сообщение от ИИ
-    if ai_response:
+    # id чата: "11" -> 11
+    message["chat_id"] = int(message["chat_id"])
 
-        # записываем контекст сообщения
-        message_data["content"] = ai_response
+    # время сообщения: "14:05:09" -> time(14, 5, 9)
+    message["message_time"] = datetime.strptime(
+        message.get("message_time", ""), "%H:%M:%S"
+    ).time()
 
-        # делаем краткое содержание ответа от ИИ 
+    # проверяем нужно ли делать краткое содержание
+    if make_summary:
+
+        # делаем краткое содержание через ИИ
         prompt = "Сделай краткое содержание текста, без потери смысла."
-        resp = AI_request(ai_response, model="free", sys_prompt=prompt)
+        retelling = AI_request(
+            message["content"],
+            model="free",
+            sys_prompt=prompt
+        )
 
         # записываем краткое содержания от ИИ
-        message_data["retelling"] = resp
-
-    # если нет ai_response, значит сообщение от пользователя
-    elif ai_response == None:
-        # краткое содрежание = контенту
-        message_data["retelling"] = message_data["content"]
+        message["retelling"] = retelling
 
 
     # вставляем в orm модель Messages собранный словарик
-    db_manager.insert_data(Messages, message_data)
+    db_manager.insert_data(Messages, [message])
 
 
 def get_chats_from_db():
@@ -56,7 +64,7 @@ def get_chats_from_db():
     Returns:
         _type_: list[dict]: Список словарей с данными о чатах.
     """
-    data = db_manager.get_chats(Chat)
+    data = db_manager.get_data(Chat)
     chats_json = list()
     for i in data:
         chats_json.append({

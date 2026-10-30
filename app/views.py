@@ -6,7 +6,7 @@ from . import utils
 from .DataBase import core
 import json
 from pathlib import Path
-from .processors import save_user_message, get_chats_from_db, get_chat_data
+from .processors import *
 from .DataBase.models import Messages, Chat
 from sqlalchemy.exc import OperationalError
 
@@ -43,9 +43,12 @@ def authorization():
 @app.route('/api/userinput', methods=["POST"])
 def user_input():
     
-    # сохраняем в БД, сообщение пользователя
+    # получаем данные из формы
     data = request.form.to_dict()
-    save_user_message(data)
+    try:
+        save_message(data)
+    except ValueError as error:
+        return jsonify({"error": f"Некорректные входные данные {error}"}), 400
     # получаем текст из формы
     textarea = request.form.get('content')
 
