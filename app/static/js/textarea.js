@@ -140,12 +140,15 @@ function renderUserInput(text, mes_time = null) {
     ChatArea.scrollTop = ChatArea.scrollHeight;
 }
 /**
- * Создает первичный контейнер для сообщений то ИИ.
- * создает только сам контейнер с сервисной информацией.
- * 
+ * Создает контейнер для сообщения от ИИ с сервисной информацией.
+ * Если передан контент, сразу выводит его на экран (сообщение из БД).
+ * Если нет, создает пустой контейнер с анимацией загрузки (ждем стрим).
+ *
  * @param {string} ai_agent -> версия ИИ, выводится в сервисной информации
+ * @param {Element[] | null} content -> готовые html элементы ответа ИИ.
+ * По умолчанию null.
  */
-function renderAIInput(ai_agent) {
+function renderAIInput(ai_agent, content = null) {
     // определяем нужные переменные
     // клонируем template
     const CloneTemplateAI = template.content.cloneNode(true);
@@ -160,16 +163,22 @@ function renderAIInput(ai_agent) {
     const MainSpan = document.createElement('span');
     MainSpan.classList.add("main-information")
 
-    // добавляем заглушку пока не придет ответ от ИИ
-    const plug = document.createElement('div');
-    plug.id = 'plug';
+    if (content) {
+        // контент уже есть (сообщение из БД), сразу выводим его
+        MainSpan.append(...content);
+    } else {
+        // добавляем заглушку пока не придет ответ от ИИ
+        const plug = document.createElement('div');
+        plug.id = 'plug';
 
-    for (let i = 0; i < 3; i++) {
-        plug.appendChild(document.createElement('div'));
+        for (let i = 0; i < 3; i++) {
+            plug.appendChild(document.createElement('div'));
+        }
+
+        MainSpan.append(plug);
     }
-    
+
     // добавляем элементы на страницу
-    MainSpan.append(plug);
     MessegeDiv.prepend(MainSpan);
 
     // сервисная информация - только версия ИИ, без времени

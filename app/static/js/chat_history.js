@@ -68,6 +68,34 @@ let Template = document.querySelector('#user-tpl');
 const CloneTemplate = Template.content.cloneNode(true);
 
 
+/**
+ * Парсит markdown ответа ИИ из БД в html. Каждый тег верхнего уровня
+ * оборачивается в div.chunk-wrapper, как при стриминге.
+ *
+ * @param {string} markdown -> текст ответа ИИ в формате markdown
+ * @returns {Element[]} -> список оберток с html элементами
+ */
+function ParseAIContent(markdown) {
+	// парсим markdown в html (marked из parser.js)
+	const html = marked.parse(markdown);
+	// превращаем html строку в элементы (DParser из textarea.js)
+	const doc = DParser.parseFromString(html, 'text/html');
+
+	// оборачиваем каждый тег в отдельный элемент обертку
+	return Array.from(doc.body.children).map(element => {
+		// добавляем нужный класс, как при стриминге
+		element.classList.add('content');
+
+		// создаем элемент обертку
+		const newChunk = document.createElement('div');
+		newChunk.classList.add('chunk-wrapper');
+		newChunk.classList.add('visible');
+		newChunk.appendChild(element);
+
+		return newChunk;
+	});
+}
+
 async function OpenChat(event) {
 	// проверяем что клик именно по элементу
 	if (!event.target.classList.contains("chat-item")) {
@@ -95,9 +123,25 @@ async function OpenChat(event) {
 				if (mes.role == 'user') {
 					renderUserInput(mes.content, mes.message_time);
 				} else {
-					renderAIInput(mes.ai_v);
+					// сообщение из БД: парсим markdown в html и сразу выводим
+					const ParsedContent = ParseAIContent(mes.content);
+					renderAIInput(mes.ai_v, ParsedContent);
 				}
 			});
+
+			// уменьшаем нижний отступ на высоту последнего ответа ИИ,
+			// как это делает RenderAIStream при стриминге
+			const LastMessege = ChatArea.lastElementChild;
+			if (LastMessege && LastMessege.classList.contains('ai-messege-area')) {
+				// высота текста ответа ИИ в rem
+				const LastContent = LastMessege.querySelector('.main-information');
+				const LastHeight = LastContent.offsetHeight / rootFontSize;
+
+				// текущий нижний отступ
+				const CurrentPaddingB = parseFloat(ChatArea.style.paddingBottom);
+				// отступ не может быть отрицательным
+				ChatArea.style.paddingBottom = Math.max(CurrentPaddingB - LastHeight, 0) + "rem";
+			}
 		} catch (error) {
 			console.error('Ошибка при загрузке данных чата:', error);
 		}
