@@ -52,16 +52,14 @@ def user_input():
     # получаем текст из формы
     textarea = request.form.get('content')
 
-    stream = stream_with_context(AI_request(textarea, model="gpt-5.4-mini"))
+    # отдаем стрим клиенту и параллельно собираем ответ ИИ,
+    # после окончания стрима ответ один раз сохраняется в БД
+    stream = utils.stream_and_collect(
+        AI_request(textarea, model="gpt-5.4-mini", stream=True),
+        on_finish=lambda content: save_ai_message(content, data)
+    )
+    stream = stream_with_context(stream)
 
-    # устаревшая часть
-    # resp = str(stream).strip()
-    # html = utils.wrap_tables(resp)
-    # html = utils.code_parser(html)
-
-
-    # сохраняем запрос ИИ в БД
-    # save_ai_message(data, resp)
 
     return Response(stream, mimetype='text/event-stream')
 

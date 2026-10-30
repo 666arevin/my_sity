@@ -95,7 +95,7 @@ async function OpenChat(event) {
 				if (mes.role == 'user') {
 					renderUserInput(mes.content, mes.message_time);
 				} else {
-					renderAIInput(mes.content, mes.ai_v, mes.message_time);
+					renderAIInput(mes.ai_v);
 				}
 			});
 		} catch (error) {

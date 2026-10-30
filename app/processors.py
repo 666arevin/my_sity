@@ -23,7 +23,7 @@ def save_message(message: dict, make_summary: True | False = False) -> None:
         ValueError: если chat_id не число,
             либо message_time не в формате ЧЧ:ММ:СС.
     """
-
+    print("Сохраняю сообщение" + str(message))
     # если id чата нет, значит у пользователя нет сессии,
     # такое сообщение не сохраняем
     if not message.get("chat_id"):
@@ -42,10 +42,12 @@ def save_message(message: dict, make_summary: True | False = False) -> None:
 
         # делаем краткое содержание через ИИ
         prompt = "Сделай краткое содержание текста, без потери смысла."
+        # запрос без стриминга, сразу получаем весь текст
         retelling = AI_request(
             message["content"],
             model="free",
-            sys_prompt=prompt
+            sys_prompt=prompt,
+            stream=False
         )
 
         # записываем краткое содержания от ИИ
@@ -54,6 +56,37 @@ def save_message(message: dict, make_summary: True | False = False) -> None:
 
     # вставляем в orm модель Messages собранный словарик
     db_manager.insert_data(Messages, [message])
+
+
+def save_ai_message(
+    content: str,
+    user_message: dict,
+    make_summary: True | False = False
+) -> None:
+    """Сохраняет в БД ответ ИИ на сообщение пользователя.
+
+    Args:
+        content (str): полный текст ответа ИИ (собранный из стрима)
+        user_message (dict): данные сообщения пользователя, из них
+            берутся chat_id и ai_v
+        make_summary (True | False): делать ли краткое содержание
+            ответа через ИИ. Defaults to False.
+    """
+    # если ИИ ничего не ответил, сохраняем сообщение об ошибке,
+    # чтобы потом показать пользователю, что попытка запроса была
+    if not content:
+        content = "Не удалось подключиться к ИИ"
+        # для текста ошибки краткое содержание не нужно
+        make_summary = False
+
+    ai_message = {
+        "chat_id": user_message.get("chat_id"),
+        "role": "assistant",
+        "ai_v": user_message.get("ai_v"),
+        "content": content,
+        "message_time": datetime.now().strftime("%H:%M:%S"),
+    }
+    save_message(ai_message, make_summary=make_summary)
 
 
 def get_chats_from_db():

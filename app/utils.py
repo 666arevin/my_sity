@@ -1,5 +1,53 @@
 import re
+import json
 import markdown
+from typing import Callable, Generator
+
+
+def get_chunk_content(chunk: str) -> str:
+    """Достает текст ответа ИИ из одного чанка стрима.
+    Чанк - это json от OpenRouter, текст лежит в choices[0].delta.content.
+
+    Args:
+        chunk (str): один чанк из AI_request
+
+    Returns:
+        str: текст чанка или пустая строка, если текста в нем нет
+    """
+    try:
+        choices = json.loads(chunk).get("choices") or [{}]
+        return choices[0].get("delta", {}).get("content") or ""
+    except (json.JSONDecodeError, AttributeError):
+        return ""
+
+
+def stream_and_collect(
+    stream: Generator[str, None, None],
+    on_finish: Callable[[str], None]
+) -> Generator[str, None, None]:
+    """Пропускает чанки стрима к клиенту без изменений и параллельно
+    собирает текст ответа. Когда стрим закончился (или клиент его
+    отменил), один раз вызывает on_finish с собранным текстом.
+
+    Args:
+        stream (Generator): генератор чанков из AI_request
+        on_finish (Callable): функция, которая получит полный текст ответа
+
+    Yields:
+        str: чанки стрима в исходном виде
+    """
+    parts = []
+    try:
+        for chunk in stream:
+            parts.append(get_chunk_content(chunk))
+            yield chunk
+    finally:
+        # закрываем стрим к ИИ (важно при отмене запроса клиентом)
+        stream.close()
+        try:
+            on_finish("".join(parts))
+        except Exception as error:
+            print(f"Ошибка при сохранении ответа ИИ: {error}")
 
 def clean_markdown_response(text):
     return text.strip()

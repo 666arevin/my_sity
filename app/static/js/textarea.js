@@ -143,10 +143,9 @@ function renderUserInput(text, mes_time = null) {
  * Создает первичный контейнер для сообщений то ИИ.
  * создает только сам контейнер с сервисной информацией.
  * 
- * @param {string} ai_agent 
- * @param {*} mes_time 
+ * @param {string} ai_agent -> версия ИИ, выводится в сервисной информации
  */
-function renderAIInput(ai_agent, mes_time = null) {
+function renderAIInput(ai_agent) {
     // определяем нужные переменные
     // клонируем template
     const CloneTemplateAI = template.content.cloneNode(true);
@@ -173,15 +172,8 @@ function renderAIInput(ai_agent, mes_time = null) {
     MainSpan.append(plug);
     MessegeDiv.prepend(MainSpan);
 
-    // определяем сервисную инфомацию
-    if (mes_time == null) {
-        // если время не указано, берем текущее
-        let now = new Date();
-        let time = now.toLocaleTimeString();
-        span.textContent = `${ai_agent} ${time.slice(0, -3)}`;
-    } else {
-        span.textContent = `${ai_agent} ${mes_time}`;
-    }
+    // сервисная информация - только версия ИИ, без времени
+    span.textContent = ai_agent;
 
 
     // добавляем класс определяющий сообщения от ИИ
