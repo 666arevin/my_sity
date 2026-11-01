@@ -16,17 +16,17 @@
 }
 
 #user-prompt::-webkit-scrollbar,
-.chat-areae::-webkit-scrollbar{
+.chat-area::-webkit-scrollbar{
     width: 9px;
 }
 
 #user-prompt::-webkit-scrollbar-track,
-.chat-areae::-webkit-scrollbar-track {
+.chat-area::-webkit-scrollbar-track {
   background-color: transparent; /* Фон дорожки */
 }
 
 #user-prompt::-webkit-scrollbar-thumb,
-.chat-areae::-webkit-scrollbar-thumb {
+.chat-area::-webkit-scrollbar-thumb {
   /* Цвет самого ползунка. Прозрачность --thumb-alpha меняет scrollbar.js:
      1 во время прокрутки, плавно до 0 в покое (по умолчанию 0 - скрыт) */
   background-color: rgba(122, 122, 122, var(--thumb-alpha, 0));

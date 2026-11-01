@@ -15,7 +15,7 @@ for (const i of TableWrap) {
 
 // элементы, у которых полоса прокрутки прячется в состоянии покоя
 // это поле где пользователь вводит промпт и основной оверлей
-const AutoHideScroll = document.querySelectorAll('#user-prompt, .chat-areae');
+const AutoHideScroll = document.querySelectorAll('#user-prompt, .chat-area');
 // через сколько мс покоя прятать полосу прокрутки
 const ScrollHideDelay = 1000;
 // за сколько мс полоса плавно исчезает

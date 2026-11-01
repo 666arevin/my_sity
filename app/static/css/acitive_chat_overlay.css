@@ -9,7 +9,7 @@
 }
 
 /* блок в котром будет чат с пользователем */
-.chat-areae {
+.chat-area {
     display: none;
     flex-direction: column;
     align-items: center;

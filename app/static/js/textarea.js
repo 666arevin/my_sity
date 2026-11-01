@@ -96,7 +96,7 @@ function GetMessegeId() {
 }
 
 // это общий блок для чата
-const ChatArea = document.querySelector('.chat-areae');
+const ChatArea = document.querySelector('.chat-area');
 // берем из html заготовку
 let template = document.querySelector('#user-tpl');
 

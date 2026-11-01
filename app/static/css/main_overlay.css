@@ -141,7 +141,7 @@
         margin-bottom: 0.25rem;
         margin-top: 0.35rem;
     }
-    & .chat-areae {
+    & .chat-area {
         display: flex;
         scroll-behavior: smooth; 
     }
