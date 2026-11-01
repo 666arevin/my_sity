@@ -27,7 +27,9 @@
 
 #user-prompt::-webkit-scrollbar-thumb,
 .chat-areae::-webkit-scrollbar-thumb {
-  background-color: #7a7a7a; /* Цвет самого ползунка */
+  /* Цвет самого ползунка. Прозрачность --thumb-alpha меняет scrollbar.js:
+     1 во время прокрутки, плавно до 0 в покое (по умолчанию 0 - скрыт) */
+  background-color: rgba(122, 122, 122, var(--thumb-alpha, 0));
   border-radius: 10px;       /* Округление */
 }
 
