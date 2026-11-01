@@ -1,6 +1,26 @@
 // Находим наш список в HTML
 const listContainer = document.getElementById('chat-history');
 
+/**
+ * Создает элемент чата (li.chat-item) и добавляет его в самое начало
+ * истории чатов.
+ *
+ * @param {{id: number, annotation: string, req_count: string}} chat -> данные чата
+ */
+function renderChatItem(chat) {
+	// Создаем элемент списка li
+	const li = document.createElement('li');
+	li.className = 'chat-item'; // Даем класс для CSS
+	li.id = 'chat-' + chat.id; // Даем id для взаимодействия
+
+	// Наполняем его внутренностями (шаблонная строка)
+	li.innerHTML = chat.annotation + "<br><span class='chat-item-span'>" + chat.req_count + "</span>"
+
+	// Кладем готовый li в начало нашего ul
+	listContainer.prepend(li);
+	listContainer.prepend(document.createElement('hr'));
+}
+
 // функция получает чаты и отрисовывает их в виде списка
 async function renderChats() {
 	try {
@@ -32,20 +52,8 @@ async function renderChats() {
 			let Chats = await response.json()
 			Chats = Chats.data
 
-			// Пробегаемся по каждому чату в списке
-			Chats.forEach(chat => {
-				// Создаем элемент списка li
-				const li = document.createElement('li');
-				li.className = 'chat-item'; // Даем класс для CSS
-				li.id = 'chat-' + chat.id; // Даем id для взаимодействия
-
-				// Наполняем его внутренностями (шаблонная строка)
-				li.innerHTML = chat.annotation + "<br><span class='chat-item-span'>" + chat.req_count + "</span>"
-
-				// Кладем готовый li внутрь нашего ul
-				listContainer.appendChild(li);
-				listContainer.appendChild(document.createElement('hr'));
-			});
+			// Пробегаемся по каждому чату в списке и отрисовываем его
+			Chats.forEach(chat => renderChatItem(chat));
 		}
 
 	} catch (error) {
@@ -103,6 +111,8 @@ async function OpenChat(event) {
 	} else if (event.target.id == "chat-error") {
 		return;
 	} else {
+		// делаем окно чата активным, если оно еще не активно
+		ChatWrapper.classList.add('active');
 		// очищаем чат
 		ChatArea.innerHTML = ''
 		// получаем id чата
@@ -150,16 +160,3 @@ async function OpenChat(event) {
 }
 
 listContainer.addEventListener("click", (event) => OpenChat(event))
-
-
-
-// создание нового чата
-
-async function CreateNewChat() {
-	let newChat = await fetch('/create_chat', {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({})
-	});
-	newChat = await newChat.json();
-}

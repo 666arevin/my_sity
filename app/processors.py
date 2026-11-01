@@ -89,6 +89,25 @@ def save_ai_message(
     save_message(ai_message, make_summary=make_summary)
 
 
+def create_new_chat_db() -> int | None:
+    """Создает в БД новый чат. Чат создается при первом запросе
+    пользователя, поэтому req_count сразу равен 1.
+    id выдает сама БД (автоинкремент), поэтому он всегда уникальный.
+
+    Returns:
+        int | None: id созданного чата, None если чат создать не удалось.
+    """
+    new_chat = {
+        # пока заглушка, название чата
+        "annotation": "Новый чат",
+        # чат создается при первом запросе
+        "req_count": 1,
+    }
+    ids = db_manager.insert_data(Chat, [new_chat])
+
+    return ids[0] if ids else None
+
+
 def get_chats_from_db():
     # надо будет добавить обротку сессии пользователя
     """Получает данные о чатах пользователя из БД

@@ -246,6 +246,7 @@ function AbortFun(abortController) {
     abortController.abort();
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 /**
  * Функция processChatMessege обрабатывает логку отправки сообщения,
  * введенного пользователем.
@@ -266,6 +267,13 @@ async function processChatMessege(event) {
 
     // как только пользователь нажал включается анимация загрузки
     ChatBlock.classList.add('sending');
+
+    // если окно чата не активно, значит это первое сообщение нового чата:
+    // создаем чат на сервере
+    if (!ChatWrapper.classList.contains('active')) {
+
+        await CreateNewChat();
+    }
     // делаем чат активным если еще нет
     ChatWrapper.classList.add('active');
 
@@ -396,15 +404,64 @@ SendButton.addEventListener('click', ClickHandlers);
 document.addEventListener('keydown', EnterHandlers);
 
 
-function SmartParser(markdown) {
-    // это парные теги, которые не получиться распарсить сразу
+// создание нового чата
+// кнопка создания нового чата
+const CreateChatButton = document.querySelector('#create-new-chat');
 
-    // ПОДСКАЗКА: если мы видим эти теги, мы добавляем дальше текст на экран, но как только мы встретим
-    patterns = [
-        "**", "__", "*", "_", "~~", "`", , "["
-    ]
-    // это парные теги, которые могут содержать неограниченное количество пробелов
-    block_patterns = [
-        "```", "~~~"
-    ]
+
+/**
+ * Отправляет на сервер запрос о создании нового чата.
+ *
+ * @returns {Promise<number | null>} -> id нового чата, null при ошибке
+ */
+async function CreateChatDB() {
+    try {
+        let response = await fetch('/create_chat', { method: 'POST' });
+        const data = await response.json();
+
+        if (!response.ok) {
+            console.log(data.error);
+            return null;
+        }
+
+        return data.chat_id;
+
+    } catch (error) {
+        console.error('Ошибка при создании чата:', error);
+        return null;
+    }
 }
+
+/**
+ * Создает новый чат: на сервере (CreateChatDB) и сразу у клиента
+ * в начале истории чатов. id нового чата запоминается в data-chat-id.
+ */
+async function CreateNewChat() {
+    const NewChatId = await CreateChatDB();
+
+    if (!NewChatId) {
+        // чат не создался, сообщения этого чата не сохраняются
+        delete ChatArea.dataset.chatId;
+        return;
+    }
+
+    ChatArea.dataset.chatId = NewChatId;
+
+    // добавляем чат в историю (renderChatItem из chat_history.js),
+    // данные такие же, как создает сервер в create_new_chat_db
+    renderChatItem({
+        id: NewChatId,
+        annotation: 'Новый чат',
+        req_count: 'Количество запросов: 1',
+    });
+}
+
+CreateChatButton.addEventListener(
+    'click',
+    () => {
+        ChatWrapper.classList.remove('active');
+        // очищаем блок чата от старых сообщений и нижнего отступа
+        ChatArea.innerHTML = '';
+        ChatArea.style.paddingBottom = '';
+    });
+

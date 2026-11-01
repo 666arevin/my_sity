@@ -105,7 +105,16 @@ def send_chat_data():
 @app.route("/create_chat", methods=["POST"])
 def create_chat():
     """Создает новый чат, добавляя его в БД.
+
+    Returns:
+        json: id нового чата {"chat_id": int}, либо ошибка со статусом 500.
     """
+    chat_id = create_new_chat_db()
+
+    if chat_id is None:
+        return jsonify({"error": "Не удалось создать чат"}), 500
+
+    return jsonify({"chat_id": chat_id}), 201
 
 
 # @app.route("/save_tmp", method=["POST"])

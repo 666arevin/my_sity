@@ -26,19 +26,22 @@ class DataBaseManager():
         Base.metadata.create_all(engine)
 
 
-    def insert_data(self, Table: Base, content: list[dict] = []) -> None:
+    def insert_data(self, Table: Base, content: list[dict] = []) -> list[int]:
         """Функция принимает класс, который является таблицой,
         и вставляет в аналог этого обьекта информацию в SQL
 
         Args:
             table (_type_): класс таблицы ORM.
             content (list[dict]): список со словарями данных.
+
+        Returns:
+            list[int]: id вставленных строк, при ошибке пустой список.
         """
         # проверяем что на входе есть данные
         if content == []:
             print("Нет данных для сохранения")
-            return
-        
+            return []
+
         # распаковываем словарь как именнованные значения в таблицу orm
         # данные попадут в оперативную память python (методанные)
         data = [
@@ -51,8 +54,11 @@ class DataBaseManager():
             with self.session_obj() as ses:
                 ses.add_all(data)
                 ses.commit()
+                # id выдает БД при вставке, берем их пока сессия открыта
+                return [row.id for row in data]
         except Exception as e:
             print(f"произошла ошибка {e}")
+            return []
     
     def get_data(
             self,
