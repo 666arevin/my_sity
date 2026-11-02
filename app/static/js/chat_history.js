@@ -111,10 +111,11 @@ async function OpenChat(event) {
 	} else if (event.target.id == "chat-error") {
 		return;
 	} else {
-		// делаем окно чата активным, если оно еще не активно
-		ChatWrapper.classList.add('active');
+		// делаем окно чата активным, если оно еще не активно.
+		// не ждем сразу: пока идет анимация, загружаем сообщения
+		const Appearance = ChatAreaSmoothAppearance();
 		// очищаем чат
-		ChatArea.innerHTML = ''
+		ChatArea.innerHTML = '';
 		// получаем id чата
 		let ChatId = event.target.id.split("-")[1];
 		// запоминаем id открытого чата в блоке чата (атрибут data-chat-id)
@@ -128,6 +129,9 @@ async function OpenChat(event) {
 				body: JSON.stringify(ChatId)
 			});
 			ChatData = await ChatData.json();
+
+			// ждем active: в скрытой chat-area высота сообщений равна 0
+			await Appearance;
 
 			ChatData.forEach(mes => {
 				if (mes.role == 'user') {
@@ -148,9 +152,9 @@ async function OpenChat(event) {
 				const LastHeight = LastContent.offsetHeight / rootFontSize;
 
 				// текущий нижний отступ
-				const CurrentPaddingB = parseFloat(ChatArea.style.paddingBottom);
+				const CurrentPaddingB = parseFloat(ChatArea.style.getPropertyValue('--spacer'));
 				// отступ не может быть отрицательным
-				ChatArea.style.paddingBottom = Math.max(CurrentPaddingB - LastHeight, 0) + "rem";
+				ChatArea.style.setProperty('--spacer', Math.max(CurrentPaddingB - LastHeight, 0) + "rem");
 			}
 		} catch (error) {
 			console.error('Ошибка при загрузке данных чата:', error);

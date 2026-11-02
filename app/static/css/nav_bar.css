@@ -9,6 +9,8 @@ body {
     /* padding: 0.6rem; */
     background-color: #222529;
     height: 3.4rem;
+    /* body - flex колонка, не даем ему сжимать навбар */
+    flex-shrink: 0;
 }
 
 .logo-bar {

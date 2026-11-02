@@ -7,6 +7,55 @@ window.addEventListener('DOMContentLoaded', () => {
     ChatArea.scrollTop = ChatArea.scrollHeight;
 });
 
+// true, пока идет анимация ChatAreaSmoothAppearance,
+// в это время кнопка нового чата не работает
+let ChatAppearing = false;
+
+/**
+ * Плавно переводит окно в режим чата:
+ * 1. блок ввода получает размеры как в активном окне (класс lowering)
+ *    и плавно опускается вниз через margin-top;
+ * 2. через 800 мс включаем active: плавно появляются фон, рамка и чат.
+ *
+ * @returns {Promise<void>} -> выполняется, когда добавлен active
+ * (если окно уже активно, выполняется сразу)
+ */
+function ChatAreaSmoothAppearance() {
+    if (ChatWrapper.classList.contains("active")) {
+        return Promise.resolve();
+    }
+    ChatAppearing = true;
+
+    // размеры блока как в активном окне, но без фона и рамки
+    ChatBlock.classList.add("lowering");
+
+    // полная высота блока: offsetHeight (содержимое + padding + border)
+    // и нижний margin
+    const BlockStyle = getComputedStyle(ChatBlock);
+    const BlockHeight = ChatBlock.offsetHeight + parseFloat(BlockStyle.marginBottom);
+
+    // опускаем блок, чтобы его низ оказался в самом низу окна
+    ChatBlock.style.marginTop = (ChatWrapper.clientHeight - BlockHeight) + "px";
+
+    return new Promise(resolve => {
+        setTimeout(() => {
+            // вместе с lowering убираем и margin-top, анимации у margin в active нет,
+            // а место над блоком сразу занимает chat-area, поэтому блок не сдвинется
+            ChatBlock.classList.remove("lowering");
+            ChatBlock.style.marginTop = "";
+            ChatWrapper.classList.add("active");
+
+            // анимация закончилась, кнопка нового чата снова работает
+            ChatAppearing = false;
+            // chat-area теперь видна, у ее элементов можно мерить высоту
+            resolve();
+        },
+        800
+        );
+    });
+}
+
+
 function ShowCancelButton(response) {
 
     if (response && response.ok) {
@@ -134,8 +183,8 @@ function renderUserInput(text, mes_time = null) {
 
     // склонированную и отредактированную заготовка добавляем в блок чата
     ChatArea.appendChild(CloneTemplate);
-    // создаем спец путой блок
-    ChatArea.style.paddingBottom = '65.5rem';
+    // создаем спец путой блок (::after у chat-area, высота в --spacer)
+    ChatArea.style.setProperty('--spacer', '65.5rem');
     // скролим чат вниз
     ChatArea.scrollTop = ChatArea.scrollHeight;
 }
@@ -236,9 +285,9 @@ function RenderAIStream(text, CurrentMessege) {
     let HeightDiff = (CurrentMessege.offsetHeight - BeforHeight) / rootFontSize;
     
     // текущие размер нижнего отступа
-    let CurrentPaddingB = parseFloat(ChatArea.style.paddingBottom);
-    // уменьшаем padding насколько вырос текст
-    ChatArea.style.paddingBottom = (CurrentPaddingB - HeightDiff) + "rem";
+    let CurrentPaddingB = parseFloat(ChatArea.style.getPropertyValue('--spacer'));
+    // уменьшаем отступ насколько вырос текст
+    ChatArea.style.setProperty('--spacer', (CurrentPaddingB - HeightDiff) + "rem");
 
 }
 
@@ -274,8 +323,9 @@ async function processChatMessege(event) {
 
         await CreateNewChat();
     }
-    // делаем чат активным если еще нет
-    ChatWrapper.classList.add('active');
+    // делаем чат активным если еще нет.
+    // не ждем сразу: пока идет анимация, собираем данные формы
+    const Appearance = ChatAreaSmoothAppearance();
 
     // текст который ввел пользователь, очищаем поле для ввода
     const Text = TextArea.textContent;
@@ -302,6 +352,10 @@ async function processChatMessege(event) {
         .map(n => String(n).padStart(2, '0'))
         .join(':');
     formData.append('message_time', message_time);
+
+    // ждем active: в скрытой chat-area не работает скролл
+    // и высота сообщений равна 0 (нужна в RenderAIStream)
+    await Appearance;
 
     // отрисовываем сообщение пользователя на странице
     renderUserInput(Text);
@@ -459,9 +513,19 @@ async function CreateNewChat() {
 CreateChatButton.addEventListener(
     'click',
     () => {
+        // пока окно переходит в режим чата, новый чат не создаем
+        if (ChatAppearing) {
+            return;
+        }
+
         ChatWrapper.classList.remove('active');
+        // возвращаем блок ввода на место
+        ChatBlock.classList.remove('lowering');
+        ChatBlock.style.marginTop = '';
         // очищаем блок чата от старых сообщений и нижнего отступа
         ChatArea.innerHTML = '';
-        ChatArea.style.paddingBottom = '';
+        ChatArea.style.removeProperty('--spacer');
+        // возвращаем прозрачность из css (0), чтобы чат снова плавно появился
+        ChatArea.style.opacity = '';
     });
 

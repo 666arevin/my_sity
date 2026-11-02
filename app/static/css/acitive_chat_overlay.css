@@ -4,6 +4,13 @@
     font-size: smaller;
 
     height: 19px;
+    flex-direction: column;
+    justify-content: flex-end;
+
+    font-size: 0.73rem;
+
+    margin-bottom: 0.1rem;
+    height: fit-content; 
 
     display: none;
 }
@@ -29,9 +36,22 @@
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-gutter: stable;
+
+    opacity: 0;
+    transition: opacity 0.5s;
 }
 
 
+
+
+/* пустой блок в конце чата, нужен чтобы новое сообщение было вверху экрана.
+   высоту задает JS через --spacer. это содержимое, а не padding,
+   поэтому он уходит в скролл и не выталкивает поле ввода */
+.chat-area::after {
+    content: '';
+    flex-shrink: 0;
+    height: var(--spacer, 0);
+}
 
 /* это div который растянут на всю ширину, область для сообщения пользователя */
 .messege-area {
