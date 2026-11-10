@@ -60,7 +60,7 @@
 
     box-sizing: border-box;
     width: 100%;
-    padding: 2rem;
+    padding: 1rem;
     padding-bottom: 0.3rem;
 
     color: #ffffff;
@@ -69,16 +69,18 @@
 }
 
 /* настраиваем как себя будет вести сообщение от ИИ */
-.ai-messege-area {
+.ai-messege {
     justify-content: flex-start !important;
 
 }
 
-.ai-messege-area .messege {
+.ai-messege .messege {
     background: transparent;
 
     color: #fafafa;
     width: 100%;
+
+    padding-top: 0rem;
 }
 
 /* div в котром лежит текст 2 span с текстом */

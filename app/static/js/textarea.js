@@ -61,7 +61,11 @@ function ShowCancelButton(response) {
     if (response && response.ok) {
         // удаляем анимацию загузки сообщения от ИИ
         const PlugEl = document.querySelector('#plug');
+        const PlugParent = PlugEl.parentElement;
+        const BeforHeight = PlugParent.offsetHeight;
         PlugEl.remove();
+        // сообщение стало ниже, возвращаем эту высоту в отступ
+        AdjustSpacer(PlugParent.offsetHeight - BeforHeight);
     }
     
     // показывает кнопку отмены
@@ -137,159 +141,9 @@ function ClickHandlers(event) {
 
 
 
-function GetMessegeId() {
-    // берем длин (количество сообщений в чате)
-    let num = ChatArea.children.length
-    
-    return num
-}
-
 // это общий блок для чата
 const ChatArea = document.querySelector('.chat-area');
-// берем из html заготовку
-let template = document.querySelector('#user-tpl');
 
-/**
- * Функция renderUserInput отрисовывает сообщение пользователя на странице.
- * 
- * @param {string} text -> текст пользователя из поля для ввода
- * @param {string} mes_time -> время сообщения, если не указано, то берется текущее
- * @returns -> None
- */
-function renderUserInput(text, mes_time = null) {
-    // клонируем заготовку html чтобы не менять в коде
-    const CloneTemplate = template.content.cloneNode(true);
-
-    // ищем сервисный span для отображения время сообщения
-    let span = CloneTemplate.querySelector('.service-information');
-    // берем время сейчас
-    let now = new Date()
-    let time = now.toLocaleTimeString(('ru-RU', { timeZone: 'Europe/Moscow' }));
-
-    // находим div в котром будет лежать основной текст пользователя
-    const MessegeDiv = CloneTemplate.querySelector('.messege');
-    // создаем span для сообщения пользователя и заполняем его
-    const MainSpan = document.createElement('span');
-    MainSpan.classList.add('mes-text');
-    MainSpan.textContent = text;
-    // вставляем span с текстом в самое начало контейнера div
-    MessegeDiv.prepend(MainSpan);
-
-    if (mes_time == null) {
-        span.textContent = time.slice(0, -3);
-    } else {
-        span.textContent = mes_time;
-    }
-
-    // склонированную и отредактированную заготовка добавляем в блок чата
-    ChatArea.appendChild(CloneTemplate);
-    // создаем спец путой блок (::after у chat-area, высота в --spacer)
-    ChatArea.style.setProperty('--spacer', '65.5rem');
-    // скролим чат вниз
-    ChatArea.scrollTop = ChatArea.scrollHeight;
-}
-/**
- * Создает контейнер для сообщения от ИИ с сервисной информацией.
- * Если передан контент, сразу выводит его на экран (сообщение из БД).
- * Если нет, создает пустой контейнер с анимацией загрузки (ждем стрим).
- *
- * @param {string} ai_agent -> версия ИИ, выводится в сервисной информации
- * @param {Element[] | null} content -> готовые html элементы ответа ИИ.
- * По умолчанию null.
- */
-function renderAIInput(ai_agent, content = null) {
-    // определяем нужные переменные
-    // клонируем template
-    const CloneTemplateAI = template.content.cloneNode(true);
-    // Ищем сервисный span для отображения время сообщения
-    let span = CloneTemplateAI.querySelector('span');
-    // div в котром будет лежать текст ИИ
-    const MessegeDiv = CloneTemplateAI.querySelector('.messege');
-
-
-    // работаем с нашим макетом html
-    // делаем span куда будет вставляться сообщение от ИИ
-    const MainSpan = document.createElement('span');
-    MainSpan.classList.add("main-information")
-
-    if (content) {
-        // контент уже есть (сообщение из БД), сразу выводим его
-        MainSpan.append(...content);
-    } else {
-        // добавляем заглушку пока не придет ответ от ИИ
-        const plug = document.createElement('div');
-        plug.id = 'plug';
-
-        for (let i = 0; i < 3; i++) {
-            plug.appendChild(document.createElement('div'));
-        }
-
-        MainSpan.append(plug);
-    }
-
-    // добавляем элементы на страницу
-    MessegeDiv.prepend(MainSpan);
-
-    // сервисная информация - только версия ИИ, без времени
-    span.textContent = ai_agent;
-
-
-    // добавляем класс определяющий сообщения от ИИ
-    const messegeArea = CloneTemplateAI.firstElementChild;
-    messegeArea.classList.add('ai-messege-area');
-
-    // получаем id сообщения
-    let mes_id = GetMessegeId()
-    // прибавляем 1 так как создаем новое сообщение
-    mes_id += 1
-    messegeArea.id = `id-${mes_id}`
-    // добавляем полученный обьект с ответом ИИ на страницу
-    ChatArea.appendChild(CloneTemplateAI);
-    // скролим чат вниз
-    ChatArea.scrollTo({
-        top: ChatArea.scrollHeight,
-        behavior: 'smooth'
-    });
-}
-/**
- * Функция заменяет текст уже выведенного сообщения клиенту
- * на новый, указанный в text.
- * 
- * @param {*} text 
- */
-
-const DParser = new DOMParser();
-function RenderAIStream(text, CurrentMessege) {
-
-    let BeforHeight = CurrentMessege.offsetHeight;
-
-    // парсим сырой HTML
-    const doc = DParser.parseFromString(text, 'text/html');
-    const element = doc.body.firstChild;
-
-    // добавляем нужные класс
-    element.classList.add('content');
-
-    // создаем элемент обертку
-    const newChunk = document.createElement('div');
-    newChunk.classList.add('chunk-wrapper');
-    newChunk.appendChild(element);
-
-    // вставляем текст внутрь элемента для отрисовки на странице
-    CurrentMessege.appendChild(newChunk);
-    requestAnimationFrame(() => {
-        newChunk.classList.add('visible');
-    });
-
-    // насколько высота стала больше
-    let HeightDiff = (CurrentMessege.offsetHeight - BeforHeight) / rootFontSize;
-    
-    // текущие размер нижнего отступа
-    let CurrentPaddingB = parseFloat(ChatArea.style.getPropertyValue('--spacer'));
-    // уменьшаем отступ насколько вырос текст
-    ChatArea.style.setProperty('--spacer', (CurrentPaddingB - HeightDiff) + "rem");
-
-}
 
 function AbortFun(abortController) {
     abortController.abort();
@@ -358,12 +212,18 @@ async function processChatMessege(event) {
     await Appearance;
 
     // отрисовываем сообщение пользователя на странице
-    renderUserInput(Text);
+    const UserMessege = renderUserInput(Text);
     // создаеv html обьект, куда будем складывать сообщения от ИИ
     renderAIInput(ai_v)
+    // сообщение пользователя должно оказаться в самом верху чата
+    SetSpacer(UserMessege);
+    ChatArea.scrollTo({
+        top: ChatArea.scrollHeight,
+        behavior: 'smooth'
+    });
     // получаем ссылку на последние добавленное сообщение
-    const mes_id = GetMessegeId();
-    let CurrentMessege = ChatArea.querySelector(`#id-${mes_id}`);
+    const mes_id = GetMessegeId("ai");
+    let CurrentMessege = ChatArea.querySelector(`#AiMes-id-${mes_id}`);
     CurrentMessege = CurrentMessege.querySelector(".messege").querySelector(".main-information");
 
     // ставим таймер через которое можно отмнить запрос к ИИ
@@ -382,7 +242,12 @@ async function processChatMessege(event) {
         window.clearTimeout(chatTimeout);
         // показываем кнопку отмены
         ShowCancelButton(response);
-        
+
+        // сервер ответил ошибкой (400, 500): ответа ИИ не будет
+        if (!response.ok) {
+            throw new Error(`Сервер ответил ошибкой ${response.status}`);
+        }
+
         // открываем поток для чтения данных
         const reader = response.body.getReader();
         const decoder = new TextDecoder("utf-8");
@@ -432,21 +297,31 @@ async function processChatMessege(event) {
         };
         
     } catch (error) {
+        // сюда попадаем, если сервер недоступен (fetch не смог подключиться),
+        // ответил ошибкой или пользователь отменил запрос
         console.log(error);
 
-        // html = `<span class="error">Запрос был прерван пользователем</span>`;
-        // renderAIInput(html, "ChatGPT");
+        if (error.name === 'AbortError') {
+            RenderAIError(CurrentMessege, 'Запрос отменён');
+        } else {
+            RenderAIError(CurrentMessege, 'Не удалось подключиться к ИИ');
+        }
     } finally {
+        // если запрос упал раньше 1.5 с, таймер иначе покажет кнопку отмены
+        window.clearTimeout(chatTimeout);
+
         // в конце стриимнга отправлеям спец конструкцию
         // чтобы получить все оставшиеся данные
-        res = SmartBuffer("", false, true);   
+        res = SmartBuffer("", false, true);
         if (res) {
             RenderAIStream(res, CurrentMessege);
         }
         await sleep(1);
-        
-        // убираем кнопку отмены запросы
-        ChatBlock.classList.remove('no-response');
+
+
+        // убираем кнопку отмены запросы и спиннер
+        // (спиннер остается, если ShowCancelButton не вызывался: сервер недоступен)
+        ChatBlock.classList.remove('no-response', 'sending');
     }
 
     Cancel.removeEventListener('click', AbortFun)

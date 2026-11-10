@@ -86,7 +86,7 @@ const CloneTemplate = Template.content.cloneNode(true);
 function ParseAIContent(markdown) {
 	// парсим markdown в html (marked из parser.js)
 	const html = marked.parse(markdown);
-	// превращаем html строку в элементы (DParser из textarea.js)
+	// превращаем html строку в элементы (DParser из render.js)
 	const doc = DParser.parseFromString(html, 'text/html');
 
 	// оборачиваем каждый тег в отдельный элемент обертку
@@ -143,18 +143,13 @@ async function OpenChat(event) {
 				}
 			});
 
-			// уменьшаем нижний отступ на высоту последнего ответа ИИ,
-			// как это делает RenderAIStream при стриминге
-			const LastMessege = ChatArea.lastElementChild;
-			if (LastMessege && LastMessege.classList.contains('ai-messege-area')) {
-				// высота текста ответа ИИ в rem
-				const LastContent = LastMessege.querySelector('.main-information');
-				const LastHeight = LastContent.offsetHeight / rootFontSize;
-
-				// текущий нижний отступ
-				const CurrentPaddingB = parseFloat(ChatArea.style.getPropertyValue('--spacer'));
-				// отступ не может быть отрицательным
-				ChatArea.style.setProperty('--spacer', Math.max(CurrentPaddingB - LastHeight, 0) + "rem");
+			// последнее сообщение пользователя должно быть в самом верху чата,
+			// как после отправки (SetSpacer из render.js)
+			const MesId = GetMessegeId("user");
+			const LastUserMessege = ChatArea.querySelector(`#UserMes-id-${MesId}`);
+			if (LastUserMessege) {
+				SetSpacer(LastUserMessege);
+				ChatArea.scrollTop = ChatArea.scrollHeight;
 			}
 		} catch (error) {
 			console.error('Ошибка при загрузке данных чата:', error);
