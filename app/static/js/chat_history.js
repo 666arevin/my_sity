@@ -113,7 +113,7 @@ async function OpenChat(event) {
 	} else {
 		// делаем окно чата активным, если оно еще не активно.
 		// не ждем сразу: пока идет анимация, загружаем сообщения
-		const Appearance = ChatAreaSmoothAppearance();
+		const Appearance = Chat.SmoothAppearance();
 		// очищаем чат
 		ChatArea.innerHTML = '';
 		// получаем id чата

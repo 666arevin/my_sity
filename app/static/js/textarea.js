@@ -1,95 +1,7 @@
 // div с текстом который ввел пользователь
 const TextArea = document.querySelector('#user-prompt');
-const ChatBlock = document.querySelector('.chat-block ');
-
-// скролл чата вниз
-window.addEventListener('DOMContentLoaded', () => {
-    ChatArea.scrollTop = ChatArea.scrollHeight;
-});
-
-// true, пока идет анимация ChatAreaSmoothAppearance,
-// в это время кнопка нового чата не работает
-let ChatAppearing = false;
-
-/**
- * Плавно переводит окно в режим чата:
- * 1. блок ввода получает размеры как в активном окне (класс lowering)
- *    и плавно опускается вниз через margin-top;
- * 2. через 800 мс включаем active: плавно появляются фон, рамка и чат.
- *
- * @returns {Promise<void>} -> выполняется, когда добавлен active
- * (если окно уже активно, выполняется сразу)
- */
-function ChatAreaSmoothAppearance() {
-    if (ChatWrapper.classList.contains("active")) {
-        return Promise.resolve();
-    }
-    ChatAppearing = true;
-
-    // размеры блока как в активном окне, но без фона и рамки
-    ChatBlock.classList.add("lowering");
-
-    // полная высота блока: offsetHeight (содержимое + padding + border)
-    // и нижний margin
-    const BlockStyle = getComputedStyle(ChatBlock);
-    const BlockHeight = ChatBlock.offsetHeight + parseFloat(BlockStyle.marginBottom);
-
-    // опускаем блок, чтобы его низ оказался в самом низу окна
-    ChatBlock.style.marginTop = (ChatWrapper.clientHeight - BlockHeight) + "px";
-
-    return new Promise(resolve => {
-        setTimeout(() => {
-            // вместе с lowering убираем и margin-top, анимации у margin в active нет,
-            // а место над блоком сразу занимает chat-area, поэтому блок не сдвинется
-            ChatBlock.classList.remove("lowering");
-            ChatBlock.style.marginTop = "";
-            ChatWrapper.classList.add("active");
-
-            // анимация закончилась, кнопка нового чата снова работает
-            ChatAppearing = false;
-            // chat-area теперь видна, у ее элементов можно мерить высоту
-            resolve();
-        },
-        800
-        );
-    });
-}
-
-
-function ShowCancelButton(response) {
-
-    if (response && response.ok) {
-        // удаляем анимацию загузки сообщения от ИИ
-        const PlugEl = document.querySelector('#plug');
-        const PlugParent = PlugEl.parentElement;
-        const BeforHeight = PlugParent.offsetHeight;
-        PlugEl.remove();
-        // сообщение стало ниже, возвращаем эту высоту в отступ
-        AdjustSpacer(PlugParent.offsetHeight - BeforHeight);
-    }
-    
-    // показывает кнопку отмены
-    ChatBlock.classList.remove('sending');
-    ChatBlock.classList.add('no-response');
-}
-
-function adjustHeight(el, ChatBlock) {
-
-    if (el.scrollHeight > 24) {
-        ChatBlock.classList.add('big-area');
-
-    };
-
-    if (el.scrollHeight < 40) {
-        ChatBlock.classList.remove('big-area');
-    };
-
-};
-
-TextArea.addEventListener('input', () => {
-    adjustHeight(TextArea, ChatBlock);
-});
-
+// блок ввода (поле для ввода, кнопки)
+const ChatBlock = document.querySelector('.chat-block');
 // кнопка которая отправлет текст и файлы на сервер
 const SendButton = document.querySelector('#send-prompt')
 // input в который пользователь может положить файл
@@ -98,298 +10,190 @@ const InputFiles = document.querySelector('#file-input')
 const ChatWrapper = document.querySelector('.chat-wrapper')
 // кнопка отмены запроса
 const Cancel = document.querySelector('.cancellation')
+// кнопка создания нового чата
+const CreateChatButton = document.querySelector('#create-new-chat');
+// это общий блок для чата
+const ChatArea = document.querySelector('.chat-area');
 // размер шрифта у пользователя
 const rootFontSize = parseFloat(window.getComputedStyle(document.documentElement).fontSize);
 
-
-// обрабатывает нажатия на enter и enter + shift
-function EnterHandlers(event) {
-    if (event.key === 'Enter') {
-        if (event.shiftKey) {
-            return;
-        } else if (TextArea.textContent.trim().length > 0) {
-            processChatMessege(event);
-            event.preventDefault();
-        } else {
-            event.preventDefault();
-            return;
-        };
-    };
-};
-
-/**
- * 
- * @param {*} event -> объект самого события
- * @returns -> None
- */
-function ClickHandlers(event) {
-    // если пользователь ввел текст, отправляем сообщение на сервер
-    if (TextArea.textContent.trim().length > 0) {
-
-        // функция обработки отправки сообщения на сервер
-        processChatMessege(event);
-        // блокирует дальнейшее взаимодействие браузера с этим событием
-        event.preventDefault();
-
-    // елси поле для ввода пустое ничего не делаем
-    } else {
-        // блокирует дальнейшее взаимодействие браузера с этим событием
-        event.preventDefault();
-        return;
-    }
-}
-
-
-
-// это общий блок для чата
-const ChatArea = document.querySelector('.chat-area');
-
-
-function AbortFun(abortController) {
-    abortController.abort();
-}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+
 /**
- * Функция processChatMessege обрабатывает логку отправки сообщения,
- * введенного пользователем.
- * 
- * @param {*} event -> сам объект события (нажатие на кнопку отправки)
+ * Окно чата: анимация перехода в режим чата, поле для ввода,
+ * кнопки отправки, отмены и создания нового чата.
  */
-async function processChatMessege(event) {
-    
-    // создаем контроллер для await
-    let abortController = new AbortController()
+class ChatWindow {
+    constructor() {
+        // true, пока идет анимация SmoothAppearance,
+        // в это время кнопка нового чата не работает
+        this.Appearing = false;
+        // true, пока отправляется сообщение, второе отправить нельзя
+        this.Sending = false;
+        // сообщение, которое сейчас отправляется (его отменяет кнопка отмены)
+        this.CurrentMessege = null;
 
-    // сразу снимаем все слушатели чтобы пользователь не мог отправить 2 запроса 
-    SendButton.removeEventListener('click', ClickHandlers);
-    document.removeEventListener('keydown', EnterHandlers);
-
-    // блокирует дальнейшее взаимодействие браузера с этим событием
-    event.preventDefault()
-
-    // как только пользователь нажал включается анимация загрузки
-    ChatBlock.classList.add('sending');
-
-    // если окно чата не активно, значит это первое сообщение нового чата:
-    // создаем чат на сервере
-    if (!ChatWrapper.classList.contains('active')) {
-
-        await CreateNewChat();
+        // скролл чата вниз
+        window.addEventListener('DOMContentLoaded', () => {
+            ChatArea.scrollTop = ChatArea.scrollHeight;
+        });
+        TextArea.addEventListener('input', () => this.AdjustInputHeight());
+        SendButton.addEventListener('click', (event) => this.OnClick(event));
+        document.addEventListener('keydown', (event) => this.OnEnter(event));
+        // если ответа нет, даем пользователю право отменить запрос
+        Cancel.addEventListener('click', () => this.CurrentMessege?.Abort());
+        CreateChatButton.addEventListener('click', () => this.Reset());
     }
-    // делаем чат активным если еще нет.
-    // не ждем сразу: пока идет анимация, собираем данные формы
-    const Appearance = ChatAreaSmoothAppearance();
 
-    // текст который ввел пользователь, очищаем поле для ввода
-    const Text = TextArea.textContent;
-    TextArea.textContent = '';
-
-    // создаем виртуальную форму
-    const formData = new FormData();
-    // собираем данные и доавбляем их в форму
-    // название ИИ которого выбрал пользовать 
-    const ai_v = document.querySelector('#choose-ai').textContent;
-
-    formData.append('ai_v', ai_v);
-    formData.append('content', Text);
-    formData.append('role', 'user');
-
-    // id текущего открытого чата (хранится в атрибуте data-chat-id)
-    // если чат еще не открыт, отправляем пустую строку
-    const chat_id = ChatArea.dataset.chatId ?? '';
-    formData.append('chat_id', chat_id);
-
-    // время отправки сообщения в формате ЧЧ:ММ:СС
-    const now = new Date();
-    const message_time = [now.getHours(), now.getMinutes(), now.getSeconds()]
-        .map(n => String(n).padStart(2, '0'))
-        .join(':');
-    formData.append('message_time', message_time);
-
-    // ждем active: в скрытой chat-area не работает скролл
-    // и высота сообщений равна 0 (нужна в RenderAIStream)
-    await Appearance;
-
-    // отрисовываем сообщение пользователя на странице
-    const UserMessege = renderUserInput(Text);
-    // создаеv html обьект, куда будем складывать сообщения от ИИ
-    renderAIInput(ai_v)
-    // сообщение пользователя должно оказаться в самом верху чата
-    SetSpacer(UserMessege);
-    ChatArea.scrollTo({
-        top: ChatArea.scrollHeight,
-        behavior: 'smooth'
-    });
-    // получаем ссылку на последние добавленное сообщение
-    const mes_id = GetMessegeId("ai");
-    let CurrentMessege = ChatArea.querySelector(`#AiMes-id-${mes_id}`);
-    CurrentMessege = CurrentMessege.querySelector(".messege").querySelector(".main-information");
-
-    // ставим таймер через которое можно отмнить запрос к ИИ
-    const chatTimeout = setTimeout(() => {
-        ShowCancelButton(false);
-    }, 1500);
-
-    // если ответа нет, даем пользователю право отменить запрос
-    Cancel.addEventListener('click', AbortFun.bind(null, abortController));
-
-    // делаем запрос на сервер с отправкой данных
-    try {
-        await sleep(1000);
-        let response = await fetch('/api/userinput', { method: 'POST', body: formData, signal: abortController.signal });
-        
-        window.clearTimeout(chatTimeout);
-        // показываем кнопку отмены
-        ShowCancelButton(response);
-
-        // сервер ответил ошибкой (400, 500): ответа ИИ не будет
-        if (!response.ok) {
-            throw new Error(`Сервер ответил ошибкой ${response.status}`);
+    /**
+     * Обрабатывает нажатие на enter. Shift + enter переносит строку,
+     * во время отправки enter тоже просто переносит строку.
+     *
+     * @param {KeyboardEvent} event -> объект самого события
+     */
+    OnEnter(event) {
+        if (event.key !== 'Enter' || event.shiftKey || this.Sending) {
+            return;
         }
+        // блокирует перенос строки
+        event.preventDefault();
+        this.Send();
+    }
 
-        // открываем поток для чтения данных
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-
-        // запускаем цикл для чтения чанков от ИИ
-        while (true) {
-            // читаем следующий чанк
-            const { done, value } = await reader.read();
-
-            const chunk = decoder.decode(value, { stream: true });
-
-            // если подключение оборвалось, выходим из цикла
-            if (done) {
-                break;
-            }
-            try {
-                // делим если пришо несколько чанков (chunk - string)
-                let list_chunks = chunk.split("\n\n");
-                
-                // убираем последний элемент списка, так как он всегда пустой
-                list_chunks.pop();
-                
-                // проходимся по списку, где 1 элемент - 1 чанк
-                // в каждом чанке лежит json с контентом от ИИ
-                for (let i of list_chunks) {
-                    
-                    // парсим json в словарь
-                    let dict_chunck = JSON.parse(i);
-                    
-
-                    // // по данному пути лежит контент от ИИ
-                    let content = dict_chunck.choices[0].delta.content;
-                    
-                    res = SmartBuffer(content, false);
-                    
-                    // SmartBuffer выдает результат когда был сформирован
-                    // окончательный тег
-                    if (res) {
-                        RenderAIStream(res, CurrentMessege);
-                    }
-                    await sleep(1);
-                    
-                };
-            } catch (error) {
-                console.log(error)
-            };
-        };
-        
-    } catch (error) {
-        // сюда попадаем, если сервер недоступен (fetch не смог подключиться),
-        // ответил ошибкой или пользователь отменил запрос
-        console.log(error);
-
-        if (error.name === 'AbortError') {
-            RenderAIError(CurrentMessege, 'Запрос отменён');
-        } else {
-            RenderAIError(CurrentMessege, 'Не удалось подключиться к ИИ');
+    /**
+     * Обрабатывает нажатие на кнопку отправки.
+     *
+     * @param {MouseEvent} event -> объект самого события
+     */
+    OnClick(event) {
+        // блокирует дальнейшее взаимодействие браузера с этим событием
+        event.preventDefault();
+        if (this.Sending) {
+            return;
         }
-    } finally {
-        // если запрос упал раньше 1.5 с, таймер иначе покажет кнопку отмены
-        window.clearTimeout(chatTimeout);
+        this.Send();
+    }
 
-        // в конце стриимнга отправлеям спец конструкцию
-        // чтобы получить все оставшиеся данные
-        res = SmartBuffer("", false, true);
-        if (res) {
-            RenderAIStream(res, CurrentMessege);
+    /**
+     * Забирает текст из поля для ввода и отправляет его.
+     * Если поле для ввода пустое, ничего не делает.
+     */
+    Send() {
+        const Text = TextArea.textContent;
+        if (Text.trim().length == 0) {
+            return;
         }
-        await sleep(1);
+        // очищаем поле для ввода
+        TextArea.textContent = '';
 
+        this.CurrentMessege = new ChatMessege(this, Text);
+        this.CurrentMessege.Process();
+    }
 
-        // убираем кнопку отмены запросы и спиннер
-        // (спиннер остается, если ShowCancelButton не вызывался: сервер недоступен)
+    /**
+     * Включает анимацию загрузки и блокирует отправку второго сообщения.
+     */
+    StartSending() {
+        this.Sending = true;
+        ChatBlock.classList.add('sending');
+    }
+
+    /**
+     * Убирает кнопку отмены и спиннер, снова разрешает отправку.
+     */
+    StopSending() {
+        // спиннер остается, если ShowCancelButton не вызывался: сервер недоступен
         ChatBlock.classList.remove('no-response', 'sending');
+        this.Sending = false;
+        this.CurrentMessege = null;
     }
 
-    Cancel.removeEventListener('click', AbortFun)
-    SendButton.addEventListener('click', ClickHandlers);
-    document.addEventListener('keydown', EnterHandlers);
-};
-
-SendButton.addEventListener('click', ClickHandlers);
-document.addEventListener('keydown', EnterHandlers);
-
-
-// создание нового чата
-// кнопка создания нового чата
-const CreateChatButton = document.querySelector('#create-new-chat');
-
-
-/**
- * Отправляет на сервер запрос о создании нового чата.
- *
- * @returns {Promise<number | null>} -> id нового чата, null при ошибке
- */
-async function CreateChatDB() {
-    try {
-        let response = await fetch('/create_chat', { method: 'POST' });
-        const data = await response.json();
-
-        if (!response.ok) {
-            console.log(data.error);
-            return null;
+    /**
+     * Убирает анимацию загрузки у ответа ИИ (если сервер ответил)
+     * и показывает кнопку отмены.
+     *
+     * @param {Response | false} response -> ответ сервера, false если его еще нет
+     */
+    ShowCancelButton(response) {
+        if (response && response.ok) {
+            // удаляем анимацию загузки сообщения от ИИ
+            const PlugEl = document.querySelector('#plug');
+            const PlugParent = PlugEl.parentElement;
+            const BeforHeight = PlugParent.offsetHeight;
+            PlugEl.remove();
+            // сообщение стало ниже, возвращаем эту высоту в отступ
+            AdjustSpacer(PlugParent.offsetHeight - BeforHeight);
         }
 
-        return data.chat_id;
-
-    } catch (error) {
-        console.error('Ошибка при создании чата:', error);
-        return null;
-    }
-}
-
-/**
- * Создает новый чат: на сервере (CreateChatDB) и сразу у клиента
- * в начале истории чатов. id нового чата запоминается в data-chat-id.
- */
-async function CreateNewChat() {
-    const NewChatId = await CreateChatDB();
-
-    if (!NewChatId) {
-        // чат не создался, сообщения этого чата не сохраняются
-        delete ChatArea.dataset.chatId;
-        return;
+        // показывает кнопку отмены
+        ChatBlock.classList.remove('sending');
+        ChatBlock.classList.add('no-response');
     }
 
-    ChatArea.dataset.chatId = NewChatId;
+    /**
+     * Если текста в поле для ввода много, кнопки прижимаются к низу (big-area).
+     */
+    AdjustInputHeight() {
+        if (TextArea.scrollHeight > 24) {
+            ChatBlock.classList.add('big-area');
+        }
+        if (TextArea.scrollHeight < 40) {
+            ChatBlock.classList.remove('big-area');
+        }
+    }
 
-    // добавляем чат в историю (renderChatItem из chat_history.js),
-    // данные такие же, как создает сервер в create_new_chat_db
-    renderChatItem({
-        id: NewChatId,
-        annotation: 'Новый чат',
-        req_count: 'Количество запросов: 1',
-    });
-}
+    /**
+     * Плавно переводит окно в режим чата:
+     * 1. блок ввода получает размеры как в активном окне (класс lowering)
+     *    и плавно опускается вниз через margin-top;
+     * 2. через 800 мс включаем active: плавно появляются фон, рамка и чат.
+     *
+     * @returns {Promise<void>} -> выполняется, когда добавлен active
+     * (если окно уже активно, выполняется сразу)
+     */
+    SmoothAppearance() {
+        if (ChatWrapper.classList.contains("active")) {
+            return Promise.resolve();
+        }
+        this.Appearing = true;
 
-CreateChatButton.addEventListener(
-    'click',
-    () => {
+        // размеры блока как в активном окне, но без фона и рамки
+        ChatBlock.classList.add("lowering");
+
+        // полная высота блока: offsetHeight (содержимое + padding + border)
+        // и нижний margin
+        const BlockStyle = getComputedStyle(ChatBlock);
+        const BlockHeight = ChatBlock.offsetHeight + parseFloat(BlockStyle.marginBottom);
+
+        // опускаем блок, чтобы его низ оказался в самом низу окна
+        ChatBlock.style.marginTop = (ChatWrapper.clientHeight - BlockHeight) + "px";
+
+        return new Promise(resolve => {
+            setTimeout(() => {
+                // вместе с lowering убираем и margin-top, анимации у margin в active нет,
+                // а место над блоком сразу занимает chat-area, поэтому блок не сдвинется
+                ChatBlock.classList.remove("lowering");
+                ChatBlock.style.marginTop = "";
+                ChatWrapper.classList.add("active");
+
+                // анимация закончилась, кнопка нового чата снова работает
+                this.Appearing = false;
+                // chat-area теперь видна, у ее элементов можно мерить высоту
+                resolve();
+            },
+            800
+            );
+        });
+    }
+
+    /**
+     * Возвращает окно в начальное состояние (кнопка нового чата).
+     * Сам чат создается на сервере только при первом сообщении.
+     */
+    Reset() {
         // пока окно переходит в режим чата, новый чат не создаем
-        if (ChatAppearing) {
+        if (this.Appearing) {
             return;
         }
 
@@ -402,5 +206,274 @@ CreateChatButton.addEventListener(
         ChatArea.style.removeProperty('--spacer');
         // возвращаем прозрачность из css (0), чтобы чат снова плавно появился
         ChatArea.style.opacity = '';
-    });
+    }
 
+    /**
+     * Отправляет на сервер запрос о создании нового чата.
+     *
+     * @returns {Promise<number | null>} -> id нового чата, null при ошибке
+     */
+    async CreateChatDB() {
+        try {
+            let response = await fetch('/create_chat', { method: 'POST' });
+            const data = await response.json();
+
+            if (!response.ok) {
+                console.log(data.error);
+                return null;
+            }
+
+            return data.chat_id;
+
+        } catch (error) {
+            console.error('Ошибка при создании чата:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Создает новый чат: на сервере (CreateChatDB) и сразу у клиента
+     * в начале истории чатов. id нового чата запоминается в data-chat-id.
+     */
+    async CreateNewChat() {
+        const NewChatId = await this.CreateChatDB();
+
+        if (!NewChatId) {
+            // чат не создался, сообщения этого чата не сохраняются
+            delete ChatArea.dataset.chatId;
+            return;
+        }
+
+        ChatArea.dataset.chatId = NewChatId;
+
+        // добавляем чат в историю (renderChatItem из chat_history.js),
+        // данные такие же, как создает сервер в create_new_chat_db
+        renderChatItem({
+            id: NewChatId,
+            annotation: 'Новый чат',
+            req_count: 'Количество запросов: 1',
+        });
+    }
+}
+
+
+/**
+ * Одна отправка сообщения: сообщение пользователя уходит на сервер,
+ * ответ ИИ приходит стримом и выводится в чат.
+ */
+class ChatMessege {
+    /**
+     * @param {ChatWindow} Window -> окно чата
+     * @param {string} Text -> текст который ввел пользователь
+     */
+    constructor(Window, Text) {
+        this.Window = Window;
+        this.Text = Text;
+        // название ИИ которого выбрал пользовать
+        this.AIVersion = document.querySelector('#choose-ai').textContent;
+        // контроллер, через который отменяется запрос
+        this.Controller = new AbortController();
+        // .main-information ответа ИИ, создается в RenderMesseges
+        this.AIMessege = null;
+    }
+
+    /**
+     * Обрабатывает всю отправку сообщения по шагам.
+     */
+    async Process() {
+        // как только пользователь нажал включается анимация загрузки
+        this.Window.StartSending();
+
+        // если окно уже активно, анимации нет, ждать нечего
+        let Appearance = Promise.resolve();
+
+        // если окно чата не активно, значит это первое сообщение нового чата:
+        // создаем чат на сервере и делаем окно активным.
+        if (!ChatWrapper.classList.contains('active')) {
+            await this.Window.CreateNewChat();
+            Appearance = this.Window.SmoothAppearance();
+        }
+        const Form = this.BuildForm();
+
+        // ждем active: в скрытой chat-area не работает скролл
+        // и высота сообщений равна 0 (нужна в RenderAIStream)
+        await Appearance;
+        this.RenderMesseges();
+
+        // ставим таймер через которое можно отмнить запрос к ИИ
+        const Timer = setTimeout(() => {
+            this.Window.ShowCancelButton(false);
+        }, 1500);
+
+        try {
+            await sleep(1000);
+            const response = await fetch('/api/userinput', {
+                method: 'POST',
+                body: Form,
+                signal: this.Controller.signal
+            });
+
+            window.clearTimeout(Timer);
+
+            // сервер ответил ошибкой (400, 500): ответа ИИ не будет
+            if (!response.ok) {
+                throw new Error(`Сервер ответил ошибкой ${response.status}`);
+            }
+
+            // сервер ответил: убираем анимацию загрузки, показываем кнопку отмены
+            this.Window.ShowCancelButton(response);
+
+            await this.ReadStream(response);
+
+        } catch (error) {
+            this.ShowError(error);
+        } finally {
+            // если запрос упал раньше 1.5 с, таймер иначе покажет кнопку отмены
+            window.clearTimeout(Timer);
+            await this.Finish();
+        }
+    }
+
+    /**
+     * Собирает данные сообщения для отправки на сервер.
+     *
+     * @returns {FormData} -> виртуальная форма с данными сообщения
+     */
+    BuildForm() {
+        const Form = new FormData();
+        Form.append('ai_v', this.AIVersion);
+        Form.append('content', this.Text);
+        Form.append('role', 'user');
+
+        // id текущего открытого чата (хранится в атрибуте data-chat-id)
+        // если чат еще не открыт, отправляем пустую строку
+        Form.append('chat_id', ChatArea.dataset.chatId ?? '');
+
+        // время отправки сообщения в формате ЧЧ:ММ:СС
+        const now = new Date();
+        const MessegeTime = [now.getHours(), now.getMinutes(), now.getSeconds()]
+            .map(n => String(n).padStart(2, '0'))
+            .join(':');
+        Form.append('message_time', MessegeTime);
+
+        return Form;
+    }
+
+    /**
+     * Отрисовывает сообщение пользователя и пустой ответ ИИ с анимацией загрузки,
+     * сообщение пользователя поднимает в самый верх чата.
+     */
+    RenderMesseges() {
+        const UserMessege = renderUserInput(this.Text);
+        // создаем html обьект, куда будем складывать сообщения от ИИ
+        renderAIInput(this.AIVersion);
+        // сообщение пользователя должно оказаться в самом верху чата
+        SetSpacer(UserMessege);
+        ChatArea.scrollTo({
+            top: ChatArea.scrollHeight,
+            behavior: 'smooth'
+        });
+
+        // получаем ссылку на последние добавленное сообщение
+        const MesId = GetMessegeId("ai");
+        this.AIMessege = ChatArea.querySelector(`#AiMes-id-${MesId} .messege .main-information`);
+    }
+
+    /**
+     * Читает стрим ответа ИИ и выводит его по частям.
+     *
+     * @param {Response} response -> ответ сервера
+     */
+    async ReadStream(response) {
+        // открываем поток для чтения данных
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+
+        // запускаем цикл для чтения чанков от ИИ
+        while (true) {
+            // читаем следующий чанк
+            const { done, value } = await reader.read();
+
+            // если подключение оборвалось, выходим из цикла
+            if (done) {
+                break;
+            }
+
+            const chunk = decoder.decode(value, { stream: true });
+            try {
+                await this.RenderChunk(chunk);
+            } catch (error) {
+                console.log(error)
+            }
+        }
+    }
+
+    /**
+     * Достает текст ИИ из чанка и передает его в SmartBuffer.
+     * Готовые теги выводятся на страницу.
+     *
+     * @param {string} chunk -> один или несколько json, разделенных \n\n
+     */
+    async RenderChunk(chunk) {
+        // делим если пришо несколько чанков
+        const ListChunks = chunk.split("\n\n");
+        // убираем последний элемент списка, так как он всегда пустой
+        ListChunks.pop();
+
+        // в каждом чанке лежит json с контентом от ИИ
+        for (const i of ListChunks) {
+            // по данному пути лежит контент от ИИ
+            const content = JSON.parse(i).choices[0].delta.content;
+
+            // SmartBuffer выдает результат когда был сформирован
+            // окончательный тег
+            const res = SmartBuffer(content, false);
+            if (res) {
+                RenderAIStream(res, this.AIMessege);
+            }
+            await sleep(1);
+        }
+    }
+
+    /**
+     * Показывает ошибку в ответе ИИ. Сюда попадаем, если сервер недоступен
+     * (fetch не смог подключиться), ответил ошибкой или пользователь отменил запрос.
+     *
+     * @param {Error} error -> пойманная ошибка
+     */
+    ShowError(error) {
+        console.log(error);
+
+        if (error.name === 'AbortError') {
+            RenderAIError(this.AIMessege, 'Запрос отменён');
+        } else {
+            RenderAIError(this.AIMessege, 'Не удалось подключиться к ИИ');
+        }
+    }
+
+    /**
+     * Выводит остаток текста из SmartBuffer и разблокирует отправку.
+     */
+    async Finish() {
+        // в конце стриимнга отправлеям спец конструкцию
+        // чтобы получить все оставшиеся данные
+        const res = SmartBuffer("", false, true);
+        if (res) {
+            RenderAIStream(res, this.AIMessege);
+        }
+        await sleep(1);
+
+        this.Window.StopSending();
+    }
+
+    /**
+     * Отменяет запрос к ИИ (кнопка отмены).
+     */
+    Abort() {
+        this.Controller.abort();
+    }
+}
+
+
+// окно чата, вешает все слушатели
+const Chat = new ChatWindow();
