@@ -2,6 +2,10 @@ import re
 import json
 import markdown
 from typing import Callable, Generator
+import logging
+
+# логгер этого модуля, настройки берутся из data/logging_config.json
+logger = logging.getLogger(__name__)
 
 
 def get_chunk_content(chunk: str) -> str:
@@ -47,7 +51,7 @@ def stream_and_collect(
         try:
             on_finish("".join(parts))
         except Exception as error:
-            print(f"Ошибка при сохранении ответа ИИ: {error}")
+            logger.exception("Ошибка при сохранении ответа ИИ")
 
 def clean_markdown_response(text):
     return text.strip()

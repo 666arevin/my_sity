@@ -3,6 +3,10 @@ from .models import Base
 from sqlalchemy import orm, desc, asc, select, and_
 from sqlalchemy.sql.expression import Select
 from typing import Any, Callable, Optional
+import logging
+
+# логгер этого модуля, настройки берутся из data/logging_config.json
+logger = logging.getLogger(__name__)
 
 
 """В данном файле происходит точка соприкосновения данных и sqlalchemy orm.
@@ -39,7 +43,7 @@ class DataBaseManager():
         """
         # проверяем что на входе есть данные
         if content == []:
-            print("Нет данных для сохранения")
+            logger.warning("Нет данных для сохранения")
             return []
 
         # распаковываем словарь как именнованные значения в таблицу orm
@@ -57,7 +61,7 @@ class DataBaseManager():
                 # id выдает БД при вставке, берем их пока сессия открыта
                 return [row.id for row in data]
         except Exception as e:
-            print(f"произошла ошибка {e}")
+            logger.exception("Ошибка при сохранении в БД")
             return []
     
     def get_data(

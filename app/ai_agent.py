@@ -1,10 +1,14 @@
 import requests
 import json
 from typing import Generator
-import re
-import traceback
+import logging
+from requests import HTTPError, Timeout, ConnectionError, RequestException
 import dotenv
 import os
+from .exceptions import AIError
+
+# логгер этого модуля, настройки берутся из data/logging_config.json
+logger = logging.getLogger(__name__)
 
 # загружаем ключ из .env
 dotenv.load_dotenv()
@@ -59,7 +63,7 @@ class AIAgent():
             Generator[str] | str: генератор чанков при stream=True,
             иначе полный текст ответа ИИ
         """
-        print("AIAgent.request start")
+        logger.debug("AIAgent.request start")
         # получаем реальное название модели по псевдониму
         model_pik = self.MODELS.get(model)
 
@@ -115,8 +119,7 @@ class AIAgent():
             # текст ответа лежит в choices[0].message.content
             return response.json()["choices"][0]["message"]["content"] or ""
         except Exception as e:
-            print(f"Ошибка: {e}")
-            print(traceback.print_exc())
+            logger.exception("Ошибка при запросе к ИИ без стриминга")
             return ""
 
     def _stream_request(self, payload: dict) -> Generator[str, None, None]:
@@ -151,10 +154,28 @@ class AIAgent():
         except GeneratorExit:
             # КРИТИЧЕСКИ ВАЖНО: Этот блок сработает СРАЗУ, как только клиент
             # на сайте нажмет "Отмена" (или закроет вкладку), разорвав сокет с Flask.
-            print("[Flask] Клиент отменил запрос. Экстренно закрываем соединение с ИИ...")
+            logger.info("Клиент отменил запрос. Экстренно закрываем соединение с ИИ...")
+        except HTTPError as e:
+            # сервер ИИ ответил ошибкой (401, 403, 429, 500 и т.д.), передаем его код
+            logger.error("ИИ ответил ошибкой: %s", e)
+            raise AIError("ИИ ответил ошибкой", status_code=e.response.status_code)
+        except Timeout as e:
+            # Timeout стоит выше ConnectionError, потому что ConnectTimeout наследует оба
+            logger.error("ИИ не ответил вовремя: %s", e)
+            raise AIError("ИИ слишком долго не отвечает", status_code=504)
+        except ConnectionError as e:
+            # нет сети или сервер ИИ недоступен
+            logger.error("Не удалось подключиться к ИИ: %s", e)
+            raise AIError("Не удалось подключиться к ИИ", status_code=503)
+        except RequestException as e:
+            # любая другая ошибка requests
+            logger.error("Ошибка при запросе к ИИ: %s", e)
+            raise AIError("Ошибка при запросе к ИИ", status_code=502)
         except Exception as e:
-            print(f"Ошибка: {e}")
-            print(traceback.print_exc())
+            # ошибка в нашем коде
+            logger.exception("Ошибка при стриминге ответа ИИ")
+            raise AIError("Внутренняя ошибка сервера", status_code=500)
+
         finally:
             # Гарантированно закрываем сетевой сокет с ИИ
             if response is not None:

@@ -3,12 +3,16 @@ from flask import render_template
 from flask import redirect, url_for, request, jsonify, stream_with_context, Response
 from .ai_agent import AIAgent
 from . import utils
-from .DataBase import core
+from .exceptions import AIError
 import json
 from pathlib import Path
 from .processors import *
 from .DataBase.models import Messages, Chat
 from sqlalchemy.exc import OperationalError
+import logging
+
+# логгер этого модуля, настройки берутся из data/logging_config.json
+logger = logging.getLogger(__name__)
 
 # получаем текущуию директорию
 BASE_DIR = Path(__file__).resolve().parent
@@ -30,6 +34,10 @@ def handle_db_error(error):
     """
     return jsonify({"error": "Произошла ошибка базы данных. Пожалуйста, попробуйте позже."}), 500
 
+@app.errorhandler(AIError)
+def handle_ai_error(error):
+    return jsonify({"error": error.message}), error.status_code
+
 @app.route("/")
 @app.route("/index")
 def index():
@@ -39,7 +47,8 @@ def index():
 def authorization():
     login = request.form.get('login')
     password = request.form.get('password')
-    print(f"Login - {login}, password - {password}.")
+    # пароль в лог не пишем
+    logger.info("Попытка входа: %s", login)
 
     return redirect(url_for('index'))
 

@@ -275,6 +275,10 @@ class ChatMessege {
         this.Controller = new AbortController();
         // .main-information ответа ИИ, создается в RenderMesseges
         this.AIMessege = null;
+        // true, когда от ИИ пришел хотя бы один кусок текста
+        this.Received = false;
+        // недоделанный json из прошлого чанка, сеть может разрезать json посередине
+        this.Tail = '';
     }
 
     /**
@@ -415,15 +419,17 @@ class ChatMessege {
      * @param {string} chunk -> один или несколько json, разделенных \n\n
      */
     async RenderChunk(chunk) {
-        // делим если пришо несколько чанков
-        const ListChunks = chunk.split("\n\n");
-        // убираем последний элемент списка, так как он всегда пустой
-        ListChunks.pop();
+        // приклеиваем хвост из прошлого чанка и делим если пришо несколько чанков
+        const ListChunks = (this.Tail + chunk).split("\n\n");
+        // последний элемент - недоделанный json (или пустая строка, если json
+        // закончился ровно на \n\n), оставляем его до следующего чанка
+        this.Tail = ListChunks.pop();
 
         // в каждом чанке лежит json с контентом от ИИ
         for (const i of ListChunks) {
             // по данному пути лежит контент от ИИ
             const content = JSON.parse(i).choices[0].delta.content;
+            this.Received = true;
 
             // SmartBuffer выдает результат когда был сформирован
             // окончательный тег
@@ -443,6 +449,11 @@ class ChatMessege {
      */
     ShowError(error) {
         console.log(error);
+
+        // ИИ уже начал отвечать: оставляем то, что он успел прислать
+        if (this.Received) {
+            return;
+        }
 
         if (error.name === 'AbortError') {
             RenderAIError(this.AIMessege, 'Запрос отменён');

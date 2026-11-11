@@ -3,6 +3,10 @@ from datetime import datetime
 from .DataBase.core import DataBaseManager
 from .DataBase.models import Messages, Chat
 from sqlalchemy import asc
+import logging
+
+# логгер этого модуля, настройки берутся из data/logging_config.json
+logger = logging.getLogger(__name__)
 
 """Данный файл является прослойкой, которой берет на себя обработку данных,
 полученнх от клиента. А также вызывает менеджер DataBaseManager, который
@@ -24,7 +28,7 @@ def save_message(message: dict, make_summary: True | False = False) -> None:
         ValueError: если chat_id не число,
             либо message_time не в формате ЧЧ:ММ:СС.
     """
-    print("Сохраняю сообщение" + str(message))
+    logger.debug("Сохраняю сообщение %s", message)
     # если id чата нет, значит у пользователя нет сессии,
     # такое сообщение не сохраняем
     if not message.get("chat_id"):
