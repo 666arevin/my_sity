@@ -344,7 +344,3 @@
     }
 }
 
-/* текст ошибки вместо ответа ИИ (RenderAIError) */
-.ai-messege .main-information .error {
-    color: #ff8a8a;
-}

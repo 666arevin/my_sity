@@ -317,12 +317,14 @@ class ChatMessege {
                 signal: this.Controller.signal
             });
 
-            window.clearTimeout(Timer);
-
-            // сервер ответил ошибкой (400, 500): ответа ИИ не будет
             if (!response.ok) {
-                throw new Error(`Сервер ответил ошибкой ${response.status}`);
+                const data = await response.json();
+                const error = new Error(data.error);
+                error.status = response.status;
+                throw error;
             }
+
+            window.clearTimeout(Timer);
 
             // сервер ответил: убираем анимацию загрузки, показываем кнопку отмены
             this.Window.ShowCancelButton(response);
@@ -457,8 +459,10 @@ class ChatMessege {
 
         if (error.name === 'AbortError') {
             RenderAIError(this.AIMessege, 'Запрос отменён');
+        } else if (error.status) {
+            RenderAIError(this.AIMessege, error.message);
         } else {
-            RenderAIError(this.AIMessege, 'Не удалось подключиться к ИИ');
+            RenderAIError(this.AIMessege, "Нет доступа к ИИ или серверу")
         }
     }
 

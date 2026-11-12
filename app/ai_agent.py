@@ -31,6 +31,19 @@ class AIAgent():
         "auto": "openrouter/auto"
     }
 
+    # тексты ошибок для пользователя по коду ответа OpenRouter
+    MSG = "Ошибка возникла между сервером и API, рекомендуем обратиться в тех поддержку или сменить модель"
+    HTTP_ERRORS = {
+        400: MSG,
+        401: MSG,
+        402: MSG,
+        403: "Выбранная модель не доступна, рекомендуем попробовать другую",
+        408: "Время ожидания истекло, нейросеть отвечала слишком долго, повторите попытку позже или выберите другую модель",
+        429: "Слишком много запросов, повторите попытку позже или выберите другую модель",
+        502: "Сбой на стороне нейросети",
+        503: "Нет доступных серверов для обработки запроса",
+    }
+
     # варианты системного промпта, в request передается ключ
     SYS_PROMPTS = {
         "default": "Верни в формате Markdown",
@@ -63,7 +76,7 @@ class AIAgent():
             Generator[str] | str: генератор чанков при stream=True,
             иначе полный текст ответа ИИ
         """
-        logger.debug("AIAgent.request start")
+        logger.debug("AIAgent.request начал работу")
         # получаем реальное название модели по псевдониму
         model_pik = self.MODELS.get(model)
 
@@ -123,42 +136,34 @@ class AIAgent():
             return ""
 
     def _stream_request(self, payload: dict) -> Generator[str, None, None]:
-        """Запрос к ИИ со стримингом.
+        """Запрос к ИИ со стримингом. Это обычная функция, а не генератор,
+        поэтому подключение к ИИ происходит сразу при вызове, еще до того,
+        как Flask отправит клиенту статус 200. Так ошибку подключения
+        ловит errorhandler во views.py и отдает клиенту ее код.
 
-        Yields:
-            str: чанки ответа ИИ (json) в формате SSE
+        Raises:
+            AIError: если не удалось подключиться к ИИ или он ответил ошибкой
+
+        Returns:
+            Generator[str]: генератор чанков ответа ИИ (_read_stream)
         """
         response = None
-        # делаем запрос к ИИ с включенным стримом
         try:
+            # делаем запрос к ИИ с включенным стримом
             response = self._post(payload, stream=True)
 
             # выдаст ошибку если не удасться подключиться к серверу ИИ или возникнут проблемы с сетью
             response.raise_for_status()
-
-            # Построчно читаем ответ ИИ и сразу перенаправляем клиенту
-            for line in response.iter_lines():
-                if line:
-                    # декодируем строку из байтов в текст
-                    decoded_line = line.decode('utf-8')
-                    # отрпавляем клиенту только строки с данными, игнорируя служебные сообщения
-                    if decoded_line.startswith("data: "):
-                        # убираем преписку data, чтобы в дальнейшем преобразовать строку в словарь
-                        decoded_line = decoded_line[5:].strip()
-                        # п
-                        if decoded_line == "[DONE]":
-                            break
-                        # Передаем строку дальше клиенту в формате SSE
-                        yield f"{decoded_line}\n\n"
-
-        except GeneratorExit:
-            # КРИТИЧЕСКИ ВАЖНО: Этот блок сработает СРАЗУ, как только клиент
-            # на сайте нажмет "Отмена" (или закроет вкладку), разорвав сокет с Flask.
-            logger.info("Клиент отменил запрос. Экстренно закрываем соединение с ИИ...")
         except HTTPError as e:
             # сервер ИИ ответил ошибкой (401, 403, 429, 500 и т.д.), передаем его код
             logger.error("ИИ ответил ошибкой: %s", e)
-            raise AIError("ИИ ответил ошибкой", status_code=e.response.status_code)
+            response.close()
+
+            # переводим код ошибки ИИ в понятный пользователю текст,
+            # для кодов, которых нет в словаре, берем общий текст
+            status = e.response.status_code
+            msg = self.HTTP_ERRORS.get(status, "Ошибка при запросе к нейросети, повторите попытку позже")
+            raise AIError(msg, status_code=status)
         except Timeout as e:
             # Timeout стоит выше ConnectionError, потому что ConnectTimeout наследует оба
             logger.error("ИИ не ответил вовремя: %s", e)
@@ -173,10 +178,49 @@ class AIAgent():
             raise AIError("Ошибка при запросе к ИИ", status_code=502)
         except Exception as e:
             # ошибка в нашем коде
-            logger.exception("Ошибка при стриминге ответа ИИ")
+            logger.exception("Ошибка при запросе к ИИ")
+            if response is not None:
+                response.close()
             raise AIError("Внутренняя ошибка сервера", status_code=500)
+
+        # подключились успешно, дальше только читаем ответ
+        return self._read_stream(response)
+
+    def _read_stream(self, response: requests.Response) -> Generator[str, None, None]:
+        """Читает ответ ИИ построчно и отдает чанки клиенту.
+        Клиент уже получил статус 200, поэтому ошибку здесь можно
+        только записать в лог, стрим при этом заканчивается.
+
+        Yields:
+            str: чанки ответа ИИ (json), разделенные \n\n
+        """
+        try:
+            # Построчно читаем ответ ИИ и сразу перенаправляем клиенту
+            for line in response.iter_lines():
+                if line:
+                    # декодируем строку из байтов в текст
+                    decoded_line = line.decode('utf-8')
+                    # отрпавляем клиенту только строки с данными, игнорируя служебные сообщения
+                    if decoded_line.startswith("data: "):
+                        # убираем преписку data, чтобы в дальнейшем преобразовать строку в словарь
+                        decoded_line = decoded_line[5:].strip()
+                        # ИИ закончил ответ
+                        if decoded_line == "[DONE]":
+                            break
+                        # Передаем строку дальше клиенту
+                        yield f"{decoded_line}\n\n"
+
+        except GeneratorExit:
+            # КРИТИЧЕСКИ ВАЖНО: Этот блок сработает СРАЗУ, как только клиент
+            # на сайте нажмет "Отмена" (или закроет вкладку), разорвав сокет с Flask.
+            logger.info("Клиент отменил запрос. Экстренно закрываем соединение с ИИ...")
+        except RequestException as e:
+            # соединение с ИИ оборвалось посреди ответа
+            logger.error("Ошибка при чтении ответа ИИ: %s", e)
+        except Exception as e:
+            # ошибка в нашем коде
+            logger.exception("Ошибка при стриминге ответа ИИ")
 
         finally:
             # Гарантированно закрываем сетевой сокет с ИИ
-            if response is not None:
-                response.close()
+            response.close()

@@ -36,6 +36,14 @@ def handle_db_error(error):
 
 @app.errorhandler(AIError)
 def handle_ai_error(error):
+    logger.debug("Сработала ошибка")
+
+    # сохраняем сообщение об ошибке
+    save_ai_message(
+        error.message,
+        request.form.to_dict()
+    )
+    
     return jsonify({"error": error.message}), error.status_code
 
 @app.route("/")
@@ -70,7 +78,6 @@ def user_input():
         ai_agent.request(textarea, model="gpt-5.4-mini", stream=True),
         on_finish=lambda content: save_ai_message(content, data)
     )
-    stream = stream_with_context(stream)
 
 
     return Response(stream, mimetype='text/event-stream')

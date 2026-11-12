@@ -207,7 +207,6 @@ function RenderAIError(CurrentMessege, text) {
     CurrentMessege.querySelector('#plug')?.remove();
 
     const ErrorSpan = document.createElement('span');
-    ErrorSpan.classList.add('error');
     ErrorSpan.textContent = text;
     CurrentMessege.append(ErrorSpan);
 
