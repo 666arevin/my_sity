@@ -36,7 +36,6 @@
 
     /* анимируем только фон и цвет рамки: размеры и margin должны
        меняться сразу, иначе блок дергается при переходе в active */
-    transition: background-color 0.5s, border-color 0.5s;
 }
 
 /* блок ввода опускается вниз (ChatAreaSmoothAppearance):
@@ -152,6 +151,7 @@
         border-top: none;
 
         opacity: 1;
+        transition: background-color 0.7s, border-color 0.7s;
     }
 
     & .greeting {
