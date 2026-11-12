@@ -115,6 +115,12 @@ summary {
     background-color: #3b3d3f;
 }
 
+.chat-item.active {
+    border-color: #acacac;
+    pointer-events: none;
+    background-color: #3b3d3f;
+}
+
 #chat-history hr {
     width: 100%;
     border: none;

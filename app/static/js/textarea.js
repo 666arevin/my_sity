@@ -33,17 +33,6 @@ class ChatWindow {
         this.Sending = false;
         // сообщение, которое сейчас отправляется (его отменяет кнопка отмены)
         this.CurrentMessege = null;
-
-        // скролл чата вниз
-        window.addEventListener('DOMContentLoaded', () => {
-            ChatArea.scrollTop = ChatArea.scrollHeight;
-        });
-        TextArea.addEventListener('input', () => this.AdjustInputHeight());
-        SendButton.addEventListener('click', (event) => this.OnClick(event));
-        document.addEventListener('keydown', (event) => this.OnEnter(event));
-        // если ответа нет, даем пользователю право отменить запрос
-        Cancel.addEventListener('click', () => this.CurrentMessege?.Abort());
-        CreateChatButton.addEventListener('click', () => this.Reset());
     }
 
     /**
@@ -188,27 +177,6 @@ class ChatWindow {
     }
 
     /**
-     * Возвращает окно в начальное состояние (кнопка нового чата).
-     * Сам чат создается на сервере только при первом сообщении.
-     */
-    Reset() {
-        // пока окно переходит в режим чата, новый чат не создаем
-        if (this.Appearing) {
-            return;
-        }
-
-        ChatWrapper.classList.remove('active');
-        // возвращаем блок ввода на место
-        ChatBlock.classList.remove('lowering');
-        ChatBlock.style.marginTop = '';
-        // очищаем блок чата от старых сообщений и нижнего отступа
-        ChatArea.innerHTML = '';
-        ChatArea.style.removeProperty('--spacer');
-        // возвращаем прозрачность из css (0), чтобы чат снова плавно появился
-        ChatArea.style.opacity = '';
-    }
-
-    /**
      * Отправляет на сервер запрос о создании нового чата.
      *
      * @returns {Promise<number | null>} -> id нового чата, null при ошибке
@@ -243,16 +211,20 @@ class ChatWindow {
             delete ChatArea.dataset.chatId;
             return;
         }
-
+        
+        // запоминаем id активного чата
         ChatArea.dataset.chatId = NewChatId;
 
-        // добавляем чат в историю (renderChatItem из chat_history.js),
+        // добавляем чат в историю (SideBar из chat_history.js),
         // данные такие же, как создает сервер в create_new_chat_db
-        renderChatItem({
+        SideBar.RenderChatItem({
             id: NewChatId,
             annotation: 'Новый чат',
             req_count: 'Количество запросов: 1',
         });
+
+        // делаем созданный чат активным в left bar
+        document.querySelector(`#chat-${NewChatId}`)?.classList.add('active');
     }
 }
 
@@ -294,8 +266,10 @@ class ChatMessege {
         // если окно чата не активно, значит это первое сообщение нового чата:
         // создаем чат на сервере и делаем окно активным.
         if (!ChatWrapper.classList.contains('active')) {
-            await this.Window.CreateNewChat();
+
+            // запсукаем сразу анимацию и создаем чат на сервере
             Appearance = this.Window.SmoothAppearance();
+            await this.Window.CreateNewChat();
         }
         const Form = this.BuildForm();
 
@@ -490,5 +464,15 @@ class ChatMessege {
 }
 
 
-// окно чата, вешает все слушатели
+// окно чата
 const Chat = new ChatWindow();
+
+// скролл чата вниз
+window.addEventListener('DOMContentLoaded', () => {
+    ChatArea.scrollTop = ChatArea.scrollHeight;
+});
+TextArea.addEventListener('input', () => Chat.AdjustInputHeight());
+SendButton.addEventListener('click', (event) => Chat.OnClick(event));
+document.addEventListener('keydown', (event) => Chat.OnEnter(event));
+// если ответа нет, даем пользователю право отменить запрос
+Cancel.addEventListener('click', () => Chat.CurrentMessege?.Abort());
