@@ -6,9 +6,10 @@ from . import utils
 from .exceptions import AIError
 import json
 from pathlib import Path
-from .processors import *
+from .processors import ChatService
+from .DataBase.core import ChatRepository
 from .DataBase.models import Messages, Chat
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import SQLAlchemyError
 import logging
 
 # логгер этого модуля, настройки берутся из data/logging_config.json
@@ -20,14 +21,18 @@ DATA_DIR = BASE_DIR / "data"
 
 # объект для запросов к ИИ
 ai_agent = AIAgent()
+# запросы к БД для чатов и сообщений
+chat_repository = ChatRepository()
+# обработка чатов и сообщений перед записью в БД и после чтения из нее
+chat_service = ChatService(chat_repository, ai_agent)
 
 
-@app.errorhandler(OperationalError)
+@app.errorhandler(SQLAlchemyError)
 def handle_db_error(error):
     """Обработчик ошибок базы данных.
 
     Args:
-        error (OperationalError): Исключение, связанное с базой данных.
+        error (SQLAlchemyError): Исключение, связанное с базой данных.
 
     Returns:
         Response: Ответ с сообщением об ошибке и статусом 500.
@@ -39,7 +44,7 @@ def handle_ai_error(error):
     logger.debug("Сработала ошибка")
 
     # сохраняем сообщение об ошибке
-    save_ai_message(
+    chat_service.save_ai_message(
         error.message,
         request.form.to_dict()
     )
@@ -66,7 +71,7 @@ def user_input():
     # получаем данные из формы
     data = request.form.to_dict()
     try:
-        save_message(data)
+        chat_service.save_message(data)
     except ValueError as error:
         return jsonify({"error": f"Некорректные входные данные {error}"}), 400
     # получаем текст из формы
@@ -76,7 +81,7 @@ def user_input():
     # после окончания стрима ответ один раз сохраняется в БД
     stream = utils.stream_and_collect(
         ai_agent.request(textarea, model="gpt-5.4-mini", stream=True),
-        on_finish=lambda content: save_ai_message(content, data)
+        on_finish=lambda content: chat_service.save_ai_message(content, data)
     )
 
 
@@ -104,7 +109,7 @@ def send_chats():
     Returns:
         json: Список словарей с данными о чатах.
     """
-    chats = get_chats_from_db()
+    chats = chat_service.get_chats()
     return jsonify({"data": chats})
 
 @app.route("/get_chatdata", methods=["POST"])
@@ -115,7 +120,7 @@ def send_chat_data():
         json: Список словарей с данными о сообщениях чата.
     """
     chat_id = request.get_json()
-    data_json = get_chat_data(chat_id)
+    data_json = chat_service.get_chat_messages(chat_id)
     return jsonify(data_json)
 
 @app.route("/create_chat", methods=["POST"])
@@ -125,7 +130,7 @@ def create_chat():
     Returns:
         json: id нового чата {"chat_id": int}, либо ошибка со статусом 500.
     """
-    chat_id = create_new_chat_db()
+    chat_id = chat_service.create_chat()
 
     if chat_id is None:
         return jsonify({"error": "Не удалось создать чат"}), 500
@@ -133,10 +138,15 @@ def create_chat():
     return jsonify({"chat_id": chat_id}), 201
 
 
-# @app.route("/save_tmp", method=["POST"])
-# def temp():
-#     res = request.get_json()
-#     res = 
-#     with open("temp_mark.txt", mode="w", encoding="utf-8") as f:
-#         f.write()
+# @app.route("/update_data", method=["POST"])
+# def upadte_data_DB():
+
+#     data = request.get_json()
+#     update_data(data)
+
+
+
+
+
+
     

@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 import os
 
 import sqlalchemy
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine
 
 def get_connect_str() -> str:
     """Берет данные из .env и на их основе,

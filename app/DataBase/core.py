@@ -1,186 +1,144 @@
-from app.DataBase.connect import engine
-from .models import Base
-from sqlalchemy import orm, select, and_
-from sqlalchemy.sql.expression import Select
-from typing import Any, Callable
-import logging
-from app.utils import update_fields
+from .models import Base, Chat, Messages
+from .connect import engine
+from sqlalchemy import orm, select, func
+from datetime import time
+from sqlalchemy import Row
 from app.decorators import log_db_errors
 
-# логгер этого модуля, настройки берутся из data/logging_config.json
-logger = logging.getLogger(__name__)
+
+"""В данном файле запросы к БД под конкретные задачи. Здесь только
+составление запросов и работа с сессией, никакой обработки данных:
+подготовкой данных и сборкой ответа клиенту занимается ChatService
+в processors.py."""
 
 
-"""В данном файле происходит точка соприкосновения данных и sqlalchemy orm.
-Открывается сессия и готовые, обработанные данные сначла добавляются в класс
-таблиц созданных в models, после чего отправляются в БД и комитятся."""
+class ChatRepository:
+    """Запросы к БД, связанные с чатами и сообщениями."""
 
-class DataBaseManager():
     def __init__(self):
-        # шаблон сессии (не саамо подключение) для работы с данными в таблце
-        self.session_obj = orm.sessionmaker(engine)
+        # шаблон сессии (не само подключение) для работы с данными в таблицах
+        self.session_factory = orm.sessionmaker(engine)
 
-    def create_table(self) -> None:
-        """Через сервисный класс по котрому строяться все orm
-        таблицы, вызываем методы который создаст все таблице в
-        базе данных
+    def create_tables(self) -> None:
+        """Создает в БД все таблицы из models.py, которых еще нет.
+        Существующие таблицы и данные в них не трогает.
         """
         Base.metadata.create_all(engine)
 
-
     @log_db_errors
-    def insert_data(self, table: type[Base], content: list[dict] = []) -> list[int]:
-        """Функция принимает класс, который является таблицой,
-        и вставляет в аналог этого обьекта информацию в SQL
+    def add_chat(self, annotation: str) -> int:
+        """Создает в БД новый чат.
 
         Args:
-            table (Base): класс таблицы ORM.
-            content (list[dict]): список со словарями данных.
+            annotation (str): название чата.
 
         Raises:
-            SQLAlchemyError: если не удалось сохранить данные в БД.
+            SQLAlchemyError: если не удалось сохранить чат в БД.
 
         Returns:
-            list[int]: id вставленных строк, пустой список если данных нет.
+            int: id созданного чата (выдает БД).
         """
-        # проверяем что на входе есть данные
-        if not content:
-            logger.info("%s нет данных для сохранения.", self.__class__.__qualname__)
-            return []
+        chat = Chat(annotation=annotation)
 
-        # распаковываем словарь как именнованные значения в таблицу orm
-        # данные попадут в оперативную память python (методанные)
-        data = [
-            table(**data)
-            for data in content
-        ]
-
-        # далее мы отправляем данные в БД и комитим их
-        with self.session_obj.begin() as ses:
-            ses.add_all(data)
+        # begin() сам делает commit при выходе из with
+        with self.session_factory.begin() as ses:
+            ses.add(chat)
+            # flush отправляет INSERT, после него у чата появляется id
             ses.flush()
-            # id выдает БД при вставке, берем их пока сессия открыта
-            ids = [row.id for row in data]
+            # id берем пока сессия открыта, после commit объект недоступен
+            chat_id = chat.id
 
-        return ids
-    
-    @log_db_errors
-    def get_data(
-            self,
-            table: type[Base],
-            sort: dict[str, Callable] = {},
-            **kwargs
-    ) -> list[Any]:
-        """Функция получает данные из указанной
-        таблицы
-
-        Args:
-            table (Base): Класс таблицы, который сущестует в БД.
-            sort (dict): Словарь с правилами сортировки. Ключ это столбец
-            а значение это функция asc или desc (направление соритровки).
-            **kwargs: передаются правила для фильтрации данных
-
-        Raises:
-            SQLAlchemyError: если не удалось получить данные из БД.
-
-        Returns:
-            list: Список объектов таблицы.
-        """
-        table_1: Select = select(table)
-
-        # создаем правила, фильтр
-        rules = [
-            getattr(table, key) == val
-            for key, val in kwargs.items()
-        ]
-
-        # собираем правила
-        sort_rules = [
-            direction(getattr(table, key))
-            for key, direction in sort.items()
-        ]
-    
-        stmt = (
-            table_1
-            .where(and_(*rules))
-            .order_by(*sort_rules)
-        )
-        
-        # делаем запрос к БД
-        with self.session_obj() as ses:
-            # получаем результат списком
-            res = ses.scalars(stmt).all()
-
-        return res
-
-        
+        return chat_id
 
     @log_db_errors
-    def update_data(self, table: type[Base], data: dict[int, dict]) -> list[int]:
-        """Функция обновляет значения в строках таблицы по их id.
-        В каждой строке можно поменять несколько столбцов.
-
-        Пример:
-            update_data(Chat, {5: {"annotation": "Новое название", "req_count": 2}})
-            в чате с id 5 столбец annotation станет "Новое название",
-            а req_count станет 2.
+    def add_message(
+        self,
+        chat_id: int,
+        role: str,
+        content: str,
+        ai_v: str,
+        message_time: time,
+        retelling: str | None = None
+    ) -> int:
+        """Сохраняет в БД сообщение чата.
 
         Args:
-            table (Base): Класс таблицы ORM, у которой есть столбец id.
-            data (dict): Словарь, где ключ это id строки (int или строка
-            из цифр), а значение это словарь {название столбца: новое значение}.
-            Если ключ не число, значение не словарь или пустой словарь,
-            такая строка пропускается. Столбцы меняет update_fields из utils.py:
-            несуществующие столбцы и id пропускаются.
+            chat_id (int): id чата, к которому относится сообщение.
+            role (str): кто написал: "user" или "assistant".
+            content (str): текст сообщения.
+            ai_v (str): версия ИИ, выбранная в чате.
+            message_time (time): время сообщения.
+            retelling (str | None): краткое содержание. Defaults to None.
 
         Raises:
-            SQLAlchemyError: если не удалось обновить данные в БД.
+            SQLAlchemyError: если не удалось сохранить сообщение в БД.
 
         Returns:
-            list[int]: id строк, в которых изменился хотя бы один столбец,
-            пустой список если обновлять нечего.
+            int: id сохраненного сообщения.
         """
-        updated_strings_ids = list()
-        target_table: Select = select(table)
-
-        # обрабатываем все id
-        clean_data = {}
-        for key, item in data.items():
-
-            # делаем проверку и приводим данные к нужному формату
-            is_integer = isinstance(key, int) or (isinstance(key, str) and key.isdigit())
-            is_value_dict = isinstance(item, dict)
-
-            if is_integer and is_value_dict and item:
-                clean_data[int(key)] = item
-            else:
-                logger.warning("%s не удалось обработать ключ %s.", self.__class__.__qualname__, key)
-
-        if not clean_data:
-            logger.info("%s нет данных для обновления.", self.__class__.__qualname__)
-            return []
-                                
-
-        # создаем правила
-        stmt = (
-            target_table
-            .where(table.id.in_(clean_data.keys()))
+        message = Messages(
+            chat_id=chat_id,
+            role=role,
+            content=content,
+            ai_v=ai_v,
+            message_time=message_time,
+            retelling=retelling
         )
 
-        with self.session_obj.begin() as ses:
-            # получаем только нужные строки для вставки
-            res = ses.scalars(stmt).all()
+        with self.session_factory.begin() as ses:
+            ses.add(message)
+            ses.flush()
+            message_id = message.id
 
-            # подставляем в модели нужные значения
-            for row in res:
-                fields_to_update = clean_data.get(row.id)
+        return message_id
 
-                # обновляем данные внутри сессии
-                successful_update = update_fields(row, fields_to_update)
+    @log_db_errors
+    def get_chats(self) -> list[Row[tuple[Chat, int]]]:
+        """Получает из БД все чаты, от старых к новым, и для каждого
+        считает количество запросов (сообщений пользователя).
 
-                # сохраняем id строки, только если в ней что-то изменилось
-                if successful_update:
-                    updated_strings_ids.append(row.id)
+        Raises:
+            SQLAlchemyError: если не удалось получить чаты из БД.
 
-        return updated_strings_ids
-       
+        Returns:
+            list[Row[tuple[Chat, int]]]: пары (чат, количество запросов).
+                Чаты без сообщений тоже попадают, с количеством 0.
+        """
+        stmt = (
+            select(Chat, func.count(Messages.id))
+            .outerjoin(
+                Messages,
+                (Messages.chat_id == Chat.id) & (Messages.role == "user")
+            )
+            .group_by(Chat.id)
+            .order_by(Chat.created_at)
+        )
+
+        with self.session_factory() as ses:
+            chats = ses.execute(stmt).all()
+
+        return chats
+
+    @log_db_errors
+    def get_messages(self, chat_id: int) -> list[Messages]:
+        """Получает из БД сообщения чата, от старых к новым.
+
+        Args:
+            chat_id (int): id чата.
+
+        Raises:
+            SQLAlchemyError: если не удалось получить сообщения из БД.
+
+        Returns:
+            list[Messages]: сообщения чата, пустой список если их нет.
+        """
+        stmt = (
+            select(Messages)
+            .where(Messages.chat_id == chat_id)
+            .order_by(Messages.created_at)
+        )
+
+        with self.session_factory() as ses:
+            messages = ses.scalars(stmt).all()
+
+        return messages

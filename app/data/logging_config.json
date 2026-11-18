@@ -4,11 +4,11 @@
 
     "formatters": {
         "simple": {
-            "format": "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+            "format": "%(asctime)s | %(levelname)-8s | %(name)-34s | %(funcName)-22s | %(message)s",
             "datefmt": "%H:%M:%S"
         },
         "detailed": {
-            "format": "%(asctime)s | %(levelname)-8s | %(name)s:%(funcName)s:%(lineno)d | %(message)s",
+            "format": "%(asctime)s | %(levelname)-8s | %(name)-34s | %(funcName)-22s | %(lineno)4d | %(message)s",
             "datefmt": "%Y-%m-%d %H:%M:%S"
         }
     },

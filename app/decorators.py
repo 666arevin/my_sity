@@ -8,13 +8,13 @@ logger = logging.getLogger(__name__)
 
 
 def log_db_errors(func: Callable) -> Callable:
-    """Декоратор для методов DataBaseManager. Если при работе с БД
+    """Декоратор для методов репозиториев (ChatRepository и т.п.). Если при работе с БД
     произошла ошибка, пишет ее в лог (с traceback) и выбрасывает дальше,
     ее ловит errorhandler(SQLAlchemyError) во views.py.
     Если ошибки не было, пишет в лог, что метод отработал штатно.
 
     Args:
-        func (Callable): метод DataBaseManager
+        func (Callable): метод репозитория
 
     Returns:
         Callable: тот же метод, но с логированием ошибок

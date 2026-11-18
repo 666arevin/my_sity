@@ -1,4 +1,3 @@
-from .DataBase.models import Base
 import re
 import json
 import markdown
@@ -127,54 +126,3 @@ def code_parser(text: str) -> str:
 
         # Получаем CSS для вставки в <style>
     return str(soup)
-
-
-def update_fields(old_data: Base, new_data: dict) -> bool:
-    """Функция меняет значения столбцов у строки таблицы ORM.
-    Изменения пока только в объекте python, в БД они попадут
-    после commit сессии, в которой была получена строка.
-
-    Пример:
-        update_fields(chat, {"annotation": "Новое название"})
-        у чата столбец annotation станет "Новое название".
-
-    Args:
-        old_data (Base): Строка таблицы ORM, которую надо изменить.
-        new_data (dict): Словарь, где ключ это название столбца,
-        а значение это новое значение столбца. Если столбца
-        с таким названием нет или это id (его менять нельзя),
-        он пропускается и об этом пишется предупреждение в лог.
-
-    Returns:
-        bool: True, если хотя бы один столбец получил новое значение,
-        False, если все значения остались прежними или столбцы пропущены.
-    """
-
-    has_changes = False
-    for column, val in new_data.items():
-        
-        # проверяем, есть ли такая колонка
-        if column in old_data.__table__.columns and column != "id":
-
-            # поулчаем занчение которые было до
-            before_changes = getattr(old_data, column)
-
-            setattr(old_data, column, val)
-
-            # прояеряем изменилось ли оно
-            after_changes = getattr(old_data, column)
-
-            if before_changes != after_changes:
-                has_changes = True
-
-        else:
-            logger.warning("Столбец не существует или его нельзя менять - %s", column)
-
-    return has_changes
-
-
-
-
-
-
-        
