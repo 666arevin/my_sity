@@ -220,7 +220,7 @@ class ChatWindow {
         SideBar.RenderChatItem({
             id: NewChatId,
             annotation: 'Новый чат',
-            req_count: 'Количество запросов: 1',
+            req_count: 'Количество запросов: 0',
         });
 
         // делаем созданный чат активным в left bar
@@ -284,7 +284,6 @@ class ChatMessege {
         }, 1500);
 
         try {
-            await sleep(1000);
             const response = await fetch('/api/userinput', {
                 method: 'POST',
                 body: Form,
@@ -293,15 +292,24 @@ class ChatMessege {
 
             if (!response.ok) {
                 const data = await response.json();
+
+                // при ошибке ИИ сообщение пользователя на сервере уже сохранено,
+                // при 400 и ошибке БД флага нет и счетчик не меняется
+                if (data.message_saved) {
+                    this.IncrementCounter();
+                }
+
                 const error = new Error(data.error);
                 error.status = response.status;
                 throw error;
             }
 
-            window.clearTimeout(Timer);
-
             // сервер ответил: убираем анимацию загрузки, показываем кнопку отмены
+            window.clearTimeout(Timer);
             this.Window.ShowCancelButton(response);
+
+            // сервер ответил без ошибки, сообщение сохранено
+            this.IncrementCounter();
 
             await this.ReadStream(response);
 
@@ -337,6 +345,28 @@ class ChatMessege {
         Form.append('message_time', MessegeTime);
 
         return Form;
+    }
+
+    /**
+     * Увеличивает на 1 количество запросов у открытого чата в истории чатов.
+     * Меняется только текст на странице, в БД ничего не отправляется:
+     * сервер сам считает запросы при загрузке чатов (/get_chats).
+     * Если чата нет в истории (например, у пользователя нет сессии), ничего не делает.
+     */
+    IncrementCounter() {
+        // 1 находим нужный элемент в истории чатов
+        let ChatItem = document.querySelector(`#chat-${ChatArea.dataset.chatId}`);
+        // 2 находим span в котором лежит текст
+        let ChatItemSpan = ChatItem?.querySelector('.chat-item-span');
+        if (!ChatItemSpan) {
+            return;
+        }
+        // 3 достаем число из текста "Количество запросов: 3" и прибавляем 1
+        let ReqCount = Number(ChatItemSpan.textContent.split(": ")[1]);
+        ReqCount += 1;
+
+        // 4 записываем результат
+        ChatItemSpan.textContent = "Количество запросов: " + String(ReqCount);
     }
 
     /**

@@ -49,7 +49,7 @@ def handle_ai_error(error):
         request.form.to_dict()
     )
     
-    return jsonify({"error": error.message}), error.status_code
+    return jsonify({"error": error.message, "message_saved": True}), error.status_code
 
 @app.route("/")
 @app.route("/index")
