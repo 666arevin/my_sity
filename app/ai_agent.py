@@ -5,59 +5,59 @@ import logging
 from requests import HTTPError, Timeout, ConnectionError, RequestException
 import dotenv
 import os
-from .exceptions import AIError
+from pathlib import Path
+from .exceptions import AIError, UnexpectedError
 
 # загружаем ключ из .env
 dotenv.load_dotenv()
 openkey = os.getenv("OpenAI_API_KEY")
 
+# конфиг ИИ: адрес API, модели, тексты ошибок, системные промпты
+CONFIG_PATH = Path(__file__).resolve().parent / "data" / "ai_config.json"
+
 
 class AIAgent():
     """Класс для запросов к ИИ через OpenRouter.
-    Поддерживает ответ стримингом и обычный ответ строкой."""
+    Поддерживает ответ стримингом и обычный ответ строкой.
+    Все настройки (адрес API, модели, тексты ошибок, системные промпты,
+    провайдеры) загружаются из data/ai_config.json.
 
-    # адрес API OpenRouter
-    URL = "https://openrouter.ai/api/v1/chat/completions"
+    Args:
+        api_key (str): ключ для доступа к API. Defaults to ключ из .env.
+        config_path (Path): путь к конфигу ИИ. Defaults to CONFIG_PATH.
+    """
 
-    # псевдонимы моделей и их реальные названия
-    MODELS = {
-        "gpt-5.4-mini": "openai/gpt-5.4-mini",
-        "gpt-5.4-nano": "openai/gpt-5.4-nano",
-        "free": "openai/gpt-oss-20b:free",
-        "free2": "deepseek/deepseek-v4-flash",
-        "auto": "openrouter/auto"
-    }
-
-    # тексты ошибок для пользователя по коду ответа OpenRouter
-    MSG = "Ошибка возникла между сервером и API, рекомендуем обратиться в тех поддержку или сменить модель"
-    HTTP_ERRORS = {
-        400: MSG,
-        401: MSG,
-        402: MSG,
-        403: "Выбранная модель не доступна, рекомендуем попробовать другую",
-        408: "Время ожидания истекло, нейросеть отвечала слишком долго, повторите попытку позже или выберите другую модель",
-        429: "Слишком много запросов, повторите попытку позже или выберите другую модель",
-        502: "Сбой на стороне нейросети",
-        503: "Нет доступных серверов для обработки запроса",
-    }
-
-    # варианты системного промпта, в request передается ключ
-    SYS_PROMPTS = {
-        "default": "Верни в формате Markdown",
-        "summary": "Сделай краткое содержание текста, без потери смысла."
-    }
-
-    def __init__(self, api_key: str = openkey):
+    def __init__(self, api_key: str = openkey, config_path: Path = CONFIG_PATH):
         # логгер класса: app.модуль.ИмяКласса, имя метода в лог
         # подставляет %(funcName)s, настройки в data/logging_config.json
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__qualname__}")
         # ключ для доступа к API
         self.api_key = api_key
 
+        with open(config_path, encoding="utf-8") as file:
+            config = json.load(file)
+
+        # адрес API OpenRouter
+        self.url = config["url"]
+        # псевдонимы моделей и их реальные названия
+        self.models: dict = config["models"]
+        # тексты ошибок для пользователя по коду ответа OpenRouter,
+        # ключи в json всегда строки: "429", а не 429
+        self.http_errors: dict = config["http_errors"]
+        # текст для кодов, которых нет в http_errors
+        self.default_http_error = config["default_http_error"]
+        # варианты системного промпта, в request передается ключ
+        self.sys_prompts: dict = config["sys_prompts"]
+        # настройки выбора провайдера в OpenRouter: ignore - провайдеры,
+        # которые часто блокируют запросы, order - порядок перебора
+        self.provider: dict = config["provider"]
+        self.route = config["route"]
+        self.transforms = config["transforms"]
+
     def request(
         self,
         prompt: str,
-        model: str = "free",
+        model: str = "nvidia_nemotron",
         sys_prompt: str = "default",
         stream: bool = False
     ) -> Generator[str, None, None] | str:
@@ -66,9 +66,9 @@ class AIAgent():
         Args:
             prompt (str): Ввод пользователя
             model (str, optional): Название модели, котрую
-            неоходимо использовать. Defaults to "free".
+            неоходимо использовать. Defaults to "nvidia_nemotron".
             sys_prompt (str, optional): Ключ системного промпта
-            из SYS_PROMPTS. Defaults to "default".
+            из sys_prompts. Defaults to "default".
             stream (bool, optional): True - ответ стримингом (генератор
             чанков), False - сразу весь ответ строкой. Defaults to False.
 
@@ -78,7 +78,7 @@ class AIAgent():
         """
         self.logger.debug("Начал работу")
         # получаем реальное название модели по псевдониму
-        model_pik = self.MODELS.get(model)
+        model_pik = self.models.get(model)
 
         # тело запроса к ИИ, общее для обоих режимов
         payload = {
@@ -87,22 +87,16 @@ class AIAgent():
             "messages": [
                 {
                 "role": "system",
-                "content": self.SYS_PROMPTS[sys_prompt]
+                "content": self.sys_prompts[sys_prompt]
             },
             {
                 "role": "user",
                 "content": prompt
             }
             ],
-            "provider": {
-            "ignore": [
-                "openai",      # Самые жесткие блокировки
-                "anthropic",   # Тоже часто блокируют напрямую
-                "google"       # Если запрос идет напрямую (не через посредников)
-            ],
-            "order": ["together", "fireworks", "deepinfra", "novita"]},
-            "route": "fallback",
-            "transforms": ["unfiltered"]
+            "provider": self.provider,
+            "route": self.route,
+            "transforms": self.transforms
         }
 
         if stream:
@@ -112,7 +106,7 @@ class AIAgent():
     def _post(self, payload: dict, stream: bool) -> requests.Response:
         """Отправляет запрос к ИИ через OpenRouter."""
         return requests.post(
-            url=self.URL,
+            url=self.url,
             headers={"Authorization": f"Bearer {self.api_key}",
                     "Content-Type": "application/json"},
             stream=stream,
@@ -122,8 +116,13 @@ class AIAgent():
     def _simple_request(self, payload: dict) -> str:
         """Запрос к ИИ без стриминга.
 
+        Raises:
+            AIError: если не удалось подключиться к ИИ или он ответил ошибкой.
+            UnexpectedError: если ответ ИИ в неожиданном формате
+                или ошибка в нашем коде.
+
         Returns:
-            str: полный текст ответа ИИ или пустая строка при ошибке
+            str: полный текст ответа ИИ (пустая строка, если ИИ вернул пустой текст)
         """
         try:
             response = self._post(payload, stream=False)
@@ -131,15 +130,29 @@ class AIAgent():
             response.raise_for_status()
             # текст ответа лежит в choices[0].message.content
             return response.json()["choices"][0]["message"]["content"] or ""
-        except Exception as e:
+        except RequestException:
             self.logger.exception("Ошибка при запросе к ИИ без стриминга")
-            return ""
+            raise AIError("Ошибка при запросе к ИИ", status_code=502)
+        except Exception as e:
+            # ошибка в нашем коде или ИИ ответил в неожиданном формате
+            # (нет choices, не json и т.п.)
+            self.logger.exception("Произошла непредвиденная ошибка при запросе к ИИ без стриминга")
+            raise UnexpectedError() from e
+            
 
     def _stream_request(self, payload: dict) -> Generator[str, None, None]:
         """Запрос к ИИ со стримингом. Это обычная функция, а не генератор,
         поэтому подключение к ИИ происходит сразу при вызове, еще до того,
         как Flask отправит клиенту статус 200. Так ошибку подключения
-        ловит errorhandler во views.py и отдает клиенту ее код.
+        ловит маршрут во views.py (user_input) и отдает клиенту ее код.
+
+        Коды ошибок для клиента (status_code у AIError) даются с точки
+        зрения нашего сервера, а не OpenRouter:
+            502 - ИИ ответил ошибкой или другая ошибка запроса;
+            503 - не удалось подключиться к ИИ;
+            504 - ИИ не ответил вовремя (Timeout или 408 от OpenRouter);
+            429 - превышен лимит запросов к ИИ;
+            500 - ошибка в нашем коде.
 
         Raises:
             AIError: если не удалось подключиться к ИИ или он ответил ошибкой
@@ -155,15 +168,27 @@ class AIAgent():
             # выдаст ошибку если не удасться подключиться к серверу ИИ или возникнут проблемы с сетью
             response.raise_for_status()
         except HTTPError as e:
-            # сервер ИИ ответил ошибкой (401, 403, 429, 500 и т.д.), передаем его код
+            # сервер ИИ ответил ошибкой (401, 403, 429, 500 и т.д.),
+            # его исходный код остается в логе
             self.logger.error("ИИ ответил ошибкой: %s", e)
             response.close()
 
             # переводим код ошибки ИИ в понятный пользователю текст,
-            # для кодов, которых нет в словаре, берем общий текст
             status = e.response.status_code
-            msg = self.HTTP_ERRORS.get(status, "Ошибка при запросе к нейросети, повторите попытку позже")
-            raise AIError(msg, status_code=status)
+            msg = self.http_errors.get(str(status), self.default_http_error)
+
+            # код OpenRouter клиенту не передаем: например 401 от OpenRouter
+            # значит неверный ключ нашего сервера, а не что клиент не авторизован.
+            # для клиента это ошибка внешнего сервиса (ИИ) - 502, кроме лимита
+            # запросов и таймаута, их клиенту нужно знать
+            if status == 429:
+                client_status = 429
+            elif status == 408:
+                client_status = 504
+            else:
+                client_status = 502
+
+            raise AIError(msg, status_code=client_status)
         except Timeout as e:
             # Timeout стоит выше ConnectionError, потому что ConnectTimeout наследует оба
             self.logger.error("ИИ не ответил вовремя: %s", e)
