@@ -37,6 +37,7 @@ class Chat(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     annotation: Mapped[str] = mapped_column(nullable=False)
     req_count: Mapped[int] = mapped_column(default=0)
+    is_annotated: Mapped[bool] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 

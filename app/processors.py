@@ -2,6 +2,7 @@ from .ai_agent import AIAgent
 from datetime import datetime
 from .DataBase.core import ChatRepository
 import logging
+from .exceptions import AIError
 
 """Данный файл является прослойкой между views.py и БД. Здесь методы
 под конкретные задачи (сохранить сообщение, создать чат и т.п.):
@@ -63,7 +64,7 @@ class ChatService:
         if make_summary:
             retelling = self.ai_agent.request(
                 message["content"],
-                model="free",
+                model="nvidia_nemotron",
                 sys_prompt="summary",
                 stream=False
             )
@@ -114,10 +115,16 @@ class ChatService:
 
         self.logger.debug("Отработал штатно.")
 
-    def create_chat(self) -> int:
-        """Создает в БД новый чат. Количество запросов в чате
-        не хранится, оно считается при загрузке чатов (get_chats).
+    def create_chat(self, content: str) -> int:
+        """Создает в БД новый чат с временным названием (начало первого
+        сообщения), ИИ здесь не вызывается, чтобы клиент не ждал.
+        Настоящее название делает create_annotation отдельным запросом.
+        Количество запросов в чате не хранится, оно считается
+        при загрузке чатов (get_chats).
         id выдает сама БД (автоинкремент), поэтому он всегда уникальный.
+
+        Args:
+            content (str): первое сообщение пользователя в чате.
 
         Raises:
             SQLAlchemyError: если не удалось сохранить чат в БД.
@@ -125,12 +132,55 @@ class ChatService:
         Returns:
             int: id созданного чата.
         """
-        # пока заглушка вместо названия чата
-        chat_id = self.repository.add_chat("Новый чат")
+        # создаем чат с временным названием
+        chat_id = self.repository.add_chat(content[:30])
 
         self.logger.debug("Отработал штатно.")
 
         return chat_id
+
+    def create_annotation(self, chat_id: int, content: str) -> tuple[int | None, str]:
+        """Делает через ИИ название (аннотацию) чата по первому сообщению
+        и сохраняет его в БД вместо временного.
+
+        Args:
+            chat_id (int): id чата, название которого нужно обновить.
+            content (str): первое сообщение пользователя в чате.
+
+        Raises:
+            SQLAlchemyError: если не удалось обновить чат в БД.
+            UnexpectedError: если ИИ ответил в неожиданном формате
+                или ошибка в нашем коде.
+
+        Returns:
+            tuple[int | None, str]: id обновленного чата (None, если чата
+                с таким id нет) и новое название.
+        """
+        # делаем запрос к ИИ
+        try:
+            annotation = self.ai_agent.request(
+                content,
+                sys_prompt="annotation"
+            ).strip()
+
+            # флаг, что ИИ сделал название
+            is_annotated = True
+
+        except AIError:
+            # ИИ недоступен: название - начало сообщения пользователя
+            annotation = content[:30]
+            is_annotated = False
+
+        # сохраняем новое название
+        updated_id = self.repository.update_annotation(
+            chat_id,
+            annotation,
+            is_annotated
+        )
+
+        self.logger.debug("Отработал штатно.")
+
+        return updated_id, annotation
 
     def get_chats(self) -> list[dict]:
         """Получает из БД все чаты и собирает из них список

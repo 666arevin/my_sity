@@ -27,6 +27,11 @@ class AIAgent():
         config_path (Path): путь к конфигу ИИ. Defaults to CONFIG_PATH.
     """
 
+    # таймауты запроса к ИИ в секундах: (подключение, ожидание данных).
+    # ожидание считается не на весь ответ, а между кусками данных,
+    # поэтому длинный стрим не обрывается, пока ИИ продолжает писать
+    TIMEOUT = (10, 60)
+
     def __init__(self, api_key: str = openkey, config_path: Path = CONFIG_PATH):
         # логгер класса: app.модуль.ИмяКласса, имя метода в лог
         # подставляет %(funcName)s, настройки в data/logging_config.json
@@ -104,13 +109,19 @@ class AIAgent():
         return self._simple_request(payload)
 
     def _post(self, payload: dict, stream: bool) -> requests.Response:
-        """Отправляет запрос к ИИ через OpenRouter."""
+        """Отправляет запрос к ИИ через OpenRouter.
+
+        Raises:
+            Timeout: если ИИ не подключился или замолчал дольше TIMEOUT.
+        """
         return requests.post(
             url=self.url,
             headers={"Authorization": f"Bearer {self.api_key}",
                     "Content-Type": "application/json"},
             stream=stream,
-            data=json.dumps(payload)
+            data=json.dumps(payload),
+            # без таймаута requests ждет ответа бесконечно
+            timeout=self.TIMEOUT
         )
 
     def _simple_request(self, payload: dict) -> str:

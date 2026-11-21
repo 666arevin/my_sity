@@ -1,6 +1,6 @@
 from .models import Base, Chat, Messages
 from .connect import engine
-from sqlalchemy import orm, select, func
+from sqlalchemy import orm, select, func, update
 from datetime import time
 from sqlalchemy import Row
 from app.decorators import log_db_errors
@@ -38,7 +38,7 @@ class ChatRepository:
         Returns:
             int: id созданного чата (выдает БД).
         """
-        chat = Chat(annotation=annotation)
+        chat = Chat(annotation=annotation, is_annotated=False)
 
         # begin() сам делает commit при выходе из with
         with self.session_factory.begin() as ses:
@@ -142,3 +142,34 @@ class ChatRepository:
             messages = ses.scalars(stmt).all()
 
         return messages
+
+    @log_db_errors
+    def update_annotation(self, chat_id: int, annotation: str, is_annotated: bool) -> int | None:
+        """Обновляет название (annotation) чата.
+
+        Args:
+            chat_id (int): id чата, название которого нужно обновить.
+            annotation (str): новое название чата.
+            is_annotated (bool): True - название сделал ИИ, False - временное,
+                его нужно будет переделать.
+
+        Raises:
+            SQLAlchemyError: если не удалось обновить чат в БД.
+
+        Returns:
+            int | None: id обновленного чата. None, если чата с таким id
+                нет: это не ошибка БД, просто ни одна строка не обновилась.
+        """
+        # создаем правило
+        stmt = (
+            update(Chat)
+            .where(Chat.id == chat_id)
+            .values(annotation=annotation, is_annotated=is_annotated)
+            .returning(Chat.id)
+        )
+
+        # делаем запрос к БД
+        with self.session_factory.begin() as ses:
+            updated_id = ses.scalars(stmt).first()
+
+        return updated_id

@@ -3,7 +3,7 @@ from flask import render_template
 from flask import redirect, url_for, request, jsonify, stream_with_context, Response
 from .ai_agent import AIAgent
 from . import utils
-from .exceptions import AIError
+from .exceptions import AIError, UnexpectedError
 import json
 from pathlib import Path
 from .processors import ChatService
@@ -41,15 +41,28 @@ def handle_db_error(error):
 
 @app.errorhandler(AIError)
 def handle_ai_error(error):
-    logger.debug("Сработала ошибка")
+    """Обработчик ошибок ИИ: отдает клиенту текст ошибки и ее код.
 
-    # сохраняем сообщение об ошибке
-    chat_service.save_ai_message(
-        error.message,
-        request.form.to_dict()
-    )
-    
-    return jsonify({"error": error.message, "message_saved": True}), error.status_code
+    Args:
+        error (AIError): ошибка при запросе к ИИ.
+
+    Returns:
+        Response: json {"error": str} со статусом ошибки ИИ.
+    """
+    return jsonify({"error": error.message}), error.status_code
+
+@app.errorhandler(UnexpectedError)
+def handle_unexpected_error(error):
+    """Обработчик непредвиденных ошибок: отдает клиенту общий текст.
+    Подробности ошибки уже записаны в лог там, где она была поймана.
+
+    Args:
+        error (UnexpectedError): непредвиденная ошибка.
+
+    Returns:
+        Response: json {"error": str} со статусом ошибки (по умолчанию 500).
+    """
+    return jsonify({"error": error.message}), error.status_code
 
 @app.route("/")
 @app.route("/index")
@@ -77,13 +90,22 @@ def user_input():
     # получаем текст из формы
     textarea = request.form.get('content')
 
+    try:
+        ai_stream = ai_agent.request(textarea, model="gpt-5.4-mini", stream=True)
+    except AIError as error:
+
+        # даже если ИИ недоступен, сохраняем сообщение с ошибкой в БД
+        chat_service.save_ai_message(error.message, data)
+
+        # высылаем подтвержденеие что сообщения сохранены и текст ошибки
+        return jsonify({"error": error.message, "message_saved": True}), error.status_code
+
     # отдаем стрим клиенту и параллельно собираем ответ ИИ,
     # после окончания стрима ответ один раз сохраняется в БД
     stream = utils.stream_and_collect(
-        ai_agent.request(textarea, model="gpt-5.4-mini", stream=True),
+        ai_stream,
         on_finish=lambda content: chat_service.save_ai_message(content, data)
     )
-
 
     return Response(stream, mimetype='text/event-stream')
 
@@ -119,34 +141,73 @@ def send_chat_data():
     Returns:
         json: Список словарей с данными о сообщениях чата.
     """
-    chat_id = request.get_json()
+    # получаем данные: {"chat_id": int}
+    data: dict = request.get_json()
+    chat_id = data.get("chat_id", "")
+
     data_json = chat_service.get_chat_messages(chat_id)
     return jsonify(data_json)
 
 @app.route("/create_chat", methods=["POST"])
 def create_chat():
-    """Создает новый чат, добавляя его в БД.
+    """Создает новый чат по первому сообщению пользователя.
+    Название чата сначала временное (начало сообщения), настоящее
+    клиент запрашивает отдельно через /get_annotation.
+    Неправильный формат запроса (не json) обрабатывает сам Flask.
 
     Returns:
-        json: id нового чата {"chat_id": int}, либо ошибка со статусом 500.
+        json: {"chat_id": int} со статусом 201 - id нового чата;
+            {"error": str} со статусом 400, если нет ключа content.
     """
-    chat_id = chat_service.create_chat()
+    # получаем данные от пользователя: {"content": str}
+    data: dict = request.get_json()
 
-    if chat_id is None:
-        return jsonify({"error": "Не удалось создать чат"}), 500
+    # проверяем формат: словарь с ключом content,
+    # текст приводим к строке на случай другого типа
+    if isinstance(data, dict) and "content" in data.keys():
+        content = str(data.get("content"))
+    else:
+        return jsonify({"error": "Словарь неправильного формата."}), 400
+
+    # создаем чат
+    chat_id = chat_service.create_chat(content)
 
     return jsonify({"chat_id": chat_id}), 201
 
 
-# @app.route("/update_data", method=["POST"])
-# def upadte_data_DB():
+@app.route('/get_annotation', methods=["POST"])
+def generate_annotation():
+    """Делает через ИИ название (аннотацию) чата по первому сообщению
+    и сохраняет его в БД. Клиент вызывает этот маршрут сразу после
+    /create_chat, не дожидаясь ответа, и по ответу меняет название
+    чата в истории.
 
-#     data = request.get_json()
-#     update_data(data)
+    Returns:
+        json: {"updated_id": int, "annotation": str} со статусом 200 -
+            id обновленного чата и его новое название;
+            {"error": str} со статусом 400, если неправильный формат данных;
+            {"error": str} со статусом 404, если чата с таким id нет.
+    """
+    # получаем данные: {"chat_id": int, "content": str}
+    data: dict = request.get_json()
 
+    # распаковываем, при неправильном формате отвечаем 400.
+    try:
+        content = str(data["content"])
+        chat_id = int(data["chat_id"])
 
+    except (TypeError, KeyError, ValueError):
+        return jsonify({"error": "Словарь неправильного формата."}), 400
 
+    # делаем новое название и сохраняем его
+    updated_id, annotation = chat_service.create_annotation(
+        chat_id,
+        content,
+    )
 
+    # чата с таким id нет, ни одна строка не обновилась
+    if updated_id is None:
+        return jsonify({"error": "Чат с указанным id не найден."}), 404
 
-
-    
+    # 200, а не 201: чат не создается, а обновляется
+    return jsonify({"updated_id": updated_id, "annotation": annotation}), 200
