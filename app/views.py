@@ -6,6 +6,7 @@ from . import utils
 from .exceptions import AIError, UnexpectedError
 import json
 from pathlib import Path
+from datetime import datetime
 from .processors import ChatService
 from .DataBase.core import ChatRepository
 from .DataBase.models import Messages, Chat
@@ -80,22 +81,42 @@ def authorization():
 
 @app.route('/api/userinput', methods=["POST"])
 def user_input():
-    
-    # получаем данные из формы
-    data = request.form.to_dict()
+    """Сохраняет сообщение пользователя, отправляет его ИИ и стримит
+    ответ клиенту. Ответ ИИ сохраняется в БД после окончания стрима.
+
+    Returns:
+        Response: стрим ответа ИИ (text/event-stream);
+            {"error": str} со статусом 400, если неправильный формат данных;
+            {"error": str, "message_saved": True} со статусом ошибки ИИ,
+            если ИИ недоступен (сообщения при этом сохранены).
+    """
+    # получаем данные из формы:
+    # ai_v, content, role, chat_id, message_time (все строками)
+    data = request.form
+
+    # распаковываем и приводим к нужным типам,
+    # при неправильном формате отвечаем 400
     try:
-        chat_service.save_message(data)
-    except ValueError as error:
-        return jsonify({"error": f"Некорректные входные данные {error}"}), 400
-    # получаем текст из формы
-    textarea = request.form.get('content')
+        ai_v = data["ai_v"]
+        content = data["content"]
+        role = data["role"]
+        # пустой chat_id - чат не открыт, сообщение не сохраняем,
+        # но ИИ все равно отвечает
+        chat_id = int(data["chat_id"]) if data["chat_id"] else None
+        # время сообщения: "14:05:09" -> time(14, 5, 9)
+        message_time = datetime.strptime(data["message_time"], "%H:%M:%S").time()
+
+    except (KeyError, ValueError):
+        return jsonify({"error": "Неправильный формат данных."}), 400
+
+    chat_service.save_message(chat_id, role, content, ai_v, message_time)
 
     try:
-        ai_stream = ai_agent.request(textarea, model="gpt-5.4-mini", stream=True)
+        ai_stream = ai_agent.request(content, model="gpt-5.4-mini", stream=True)
     except AIError as error:
 
         # даже если ИИ недоступен, сохраняем сообщение с ошибкой в БД
-        chat_service.save_ai_message(error.message, data)
+        chat_service.save_ai_message(error.message, chat_id, ai_v)
 
         # высылаем подтвержденеие что сообщения сохранены и текст ошибки
         return jsonify({"error": error.message, "message_saved": True}), error.status_code
@@ -104,7 +125,7 @@ def user_input():
     # после окончания стрима ответ один раз сохраняется в БД
     stream = utils.stream_and_collect(
         ai_stream,
-        on_finish=lambda content: chat_service.save_ai_message(content, data)
+        on_finish=lambda ai_content: chat_service.save_ai_message(ai_content, chat_id, ai_v)
     )
 
     return Response(stream, mimetype='text/event-stream')
@@ -139,14 +160,22 @@ def send_chat_data():
     """Отправляет все сообщения из чата клиенту.
 
     Returns:
-        json: Список словарей с данными о сообщениях чата.
+        json: {"messages": list[dict]} - сообщения чата, от старых к новым;
+            {"error": str} со статусом 400, если неправильный формат данных.
     """
     # получаем данные: {"chat_id": int}
     data: dict = request.get_json()
-    chat_id = data.get("chat_id", "")
 
-    data_json = chat_service.get_chat_messages(chat_id)
-    return jsonify(data_json)
+    # проверяем данные, при неправильном формате отвечаем 400
+    try:
+        chat_id = int(data["chat_id"])
+    except (TypeError, KeyError, ValueError):
+        return jsonify({"error": "Словарь неправильного формата."}), 400
+
+    # получаем данные из БД
+    messages = chat_service.get_chat_messages(chat_id)
+
+    return jsonify({"messages": messages})
 
 @app.route("/create_chat", methods=["POST"])
 def create_chat():
@@ -165,7 +194,7 @@ def create_chat():
     # проверяем формат: словарь с ключом content,
     # текст приводим к строке на случай другого типа
     if isinstance(data, dict) and "content" in data.keys():
-        content = str(data.get("content"))
+        content = str(data["content"])
     else:
         return jsonify({"error": "Словарь неправильного формата."}), 400
 
@@ -209,5 +238,4 @@ def generate_annotation():
     if updated_id is None:
         return jsonify({"error": "Чат с указанным id не найден."}), 404
 
-    # 200, а не 201: чат не создается, а обновляется
     return jsonify({"updated_id": updated_id, "annotation": annotation}), 200

@@ -1,5 +1,5 @@
 from .ai_agent import AIAgent
-from datetime import datetime
+from datetime import datetime, time
 from .DataBase.core import ChatRepository
 import logging
 from .exceptions import AIError
@@ -28,52 +28,53 @@ class ChatService:
         self.repository = repository
         self.ai_agent = ai_agent
 
-    def save_message(self, message: dict, make_summary: bool = False) -> None:
-        """Вставляет сообщение (все данные о нем) в БД.
-        Данные из формы клиента приходят строками, поэтому chat_id
-        и message_time приводятся к типам модели Messages.
+    def save_message(
+        self,
+        chat_id: int | None,
+        role: str,
+        content: str,
+        ai_v: str,
+        message_time: time,
+        make_summary: bool = False
+    ) -> None:
+        """Сохраняет сообщение в БД. Данные уже проверены и приведены
+        к нужным типам во views.py.
 
         Args:
-            message (dict): данные о сообщении (request.form.to_dict()):
-                chat_id, role, content, ai_v, message_time. Сам словарь
-                не меняется.
+            chat_id (int | None): id чата. None - чат не открыт,
+                сообщение не сохраняется.
+            role (str): кто написал: "user" или "assistant".
+            content (str): текст сообщения.
+            ai_v (str): версия ИИ, выбранная в чате.
+            message_time (time): время сообщения.
             make_summary (bool): делать ли краткое содержание сообщения
                 через ИИ. Defaults to False.
 
         Raises:
-            ValueError: если chat_id не число,
-                либо message_time не в формате ЧЧ:ММ:СС.
+            SQLAlchemyError: если не удалось сохранить сообщение в БД.
         """
         # если id чата нет, значит у пользователя нет сессии,
         # такое сообщение не сохраняем
-        if not message.get("chat_id"):
+        if chat_id is None:
             self.logger.info("Сообщение без chat_id не сохранено")
             return
 
-        # id чата: "11" -> 11
-        chat_id = int(message["chat_id"])
-
-        # время сообщения: "14:05:09" -> time(14, 5, 9)
-        message_time = datetime.strptime(
-            message.get("message_time", ""), "%H:%M:%S"
-        ).time()
-
-        # делаем краткое содержание через ИИ, запрос без стриминга,
-        # сразу получаем весь текст
+        # делаем краткое содержание через ИИ, если нужно
         retelling = None
         if make_summary:
             retelling = self.ai_agent.request(
-                message["content"],
+                content,
                 model="nvidia_nemotron",
                 sys_prompt="summary",
                 stream=False
             )
 
+        # сохраняем все данные о сообщении в БД
         self.repository.add_message(
             chat_id=chat_id,
-            role=message.get("role"),
-            content=message.get("content"),
-            ai_v=message.get("ai_v"),
+            role=role,
+            content=content,
+            ai_v=ai_v,
             message_time=message_time,
             retelling=retelling
         )
@@ -83,18 +84,23 @@ class ChatService:
     def save_ai_message(
         self,
         content: str,
-        user_message: dict,
+        chat_id: int | None,
+        ai_v: str,
         make_summary: bool = False
     ) -> None:
         """Сохраняет в БД ответ ИИ на сообщение пользователя.
+        Время ответа - текущее время сервера.
 
         Args:
             content (str): полный текст ответа ИИ (собранный из стрима)
                 или текст ошибки.
-            user_message (dict): данные сообщения пользователя, из них
-                берутся chat_id и ai_v.
+            chat_id (int | None): id чата, None - чат не открыт.
+            ai_v (str): версия ИИ, выбранная в чате.
             make_summary (bool): делать ли краткое содержание
                 ответа через ИИ. Defaults to False.
+
+        Raises:
+            SQLAlchemyError: если не удалось сохранить сообщение в БД.
         """
         # если ИИ ничего не ответил, сохраняем сообщение об ошибке,
         # чтобы потом показать пользователю, что попытка запроса была
@@ -103,15 +109,15 @@ class ChatService:
             # для текста ошибки краткое содержание не нужно
             make_summary = False
 
-        ai_message = {
-            "chat_id": user_message.get("chat_id"),
-            "role": "assistant",
-            "ai_v": user_message.get("ai_v"),
-            "content": content,
-            "message_time": datetime.now().strftime("%H:%M:%S"),
-        }
-
-        self.save_message(ai_message, make_summary=make_summary)
+        self.save_message(
+            chat_id=chat_id,
+            role="assistant",
+            content=content,
+            ai_v=ai_v,
+            # время без микросекунд, как у сообщений пользователя
+            message_time=datetime.now().time().replace(microsecond=0),
+            make_summary=make_summary
+        )
 
         self.logger.debug("Отработал штатно.")
 
@@ -221,21 +227,22 @@ class ChatService:
         messages = self.repository.get_messages(chat_id)
 
         # собираем словари для клиента
-        messages_json = list()
-        for message in messages:
+        messages_array = list()
+        for mes in messages:
             # время сообщения: time(14, 5, 9) -> "14:05"
             message_time = None
-            if message.message_time:
-                message_time = message.message_time.strftime("%H:%M")
+            if mes.message_time:
+                message_time = mes.message_time.strftime("%H:%M")
 
-            messages_json.append({
-                "role": message.role,
-                "ai_v": message.ai_v,
-                "content": message.content,
-                "retelling": message.retelling,
+            # добавляем нужный словарь в список
+            messages_array.append({
+                "role": mes.role,
+                "ai_v": mes.ai_v,
+                "content": mes.content,
+                "retelling": mes.retelling,
                 "message_time": message_time
             })
 
         self.logger.debug("Отработал штатно.")
 
-        return messages_json
+        return messages_array

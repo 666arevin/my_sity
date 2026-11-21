@@ -106,15 +106,15 @@ class LeftBar {
 		// ищем чат, по которому кликнули. closest нужен, чтобы клик
 		// по тексту внутри чата (span) тоже открывал его
 		const ChatItem = event.target.closest('.chat-item');
-		if (!ChatItem || Chat.Appearing) {
+		if (!ChatItem || Animator.Appearing) {
 			return;
 		}
 		// сбрасываем стриминг, если чат был создан во время стримнга ответа от ИИ
-		Chat.CurrentMessege?.Abort();
+		Chat.Abort();
 
 		// делаем окно чата активным, если оно еще не активно.
 		// не ждем сразу: пока идет анимация, загружаем сообщения
-		const Appearance = Chat.SmoothAppearance();
+		const Appearance = Animator.SmoothAppearance();
 		// очищаем чат
 		ChatArea.innerHTML = '';
 		// получаем id чата
@@ -132,14 +132,20 @@ class LeftBar {
 				'/get_chatdata', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(ChatId)
+				body: JSON.stringify({ chat_id: Number(ChatId) })
 			});
-			ChatData = await ChatData.json();
+			// при ошибке сервер присылает {"error": str} вместо {"messages": [...]}
+			if (!ChatData.ok) {
+				const ErrorData = await ChatData.json();
+				throw new Error(ErrorData.error);
+			}
+			// сервер присылает {"messages": [...]}, достаем список
+			const { messages: Messages } = await ChatData.json();
 
 			// ждем active: в скрытой chat-area высота сообщений равна 0
 			await Appearance;
 
-			ChatData.forEach(mes => {
+			Messages.forEach(mes => {
 				if (mes.role == 'user') {
 					renderUserInput(mes.content, mes.message_time);
 				} else {
@@ -182,12 +188,12 @@ class LeftBar {
 	 */
 	Reset() {
 		// пока окно переходит в режим чата, новый чат не создаем
-		// (Chat из textarea.js)
-		if (Chat.Appearing) {
+		// (Animator из textarea.js)
+		if (Animator.Appearing) {
 			return;
 		}
 		// сбрасываем стриминг, если чат был создан во время стримнга ответа от ИИ
-		Chat.CurrentMessege?.Abort();
+		Chat.Abort();
 		// делаем не активным чат в истории
 		this.DeactivateChat()
 
