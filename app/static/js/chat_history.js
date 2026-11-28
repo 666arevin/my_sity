@@ -7,6 +7,11 @@ const listContainer = document.getElementById('chat-history');
  * и кнопка создания нового чата.
  */
 class LeftBar {
+	constructor() {
+		// чат (li), у которого сейчас открыто меню, null - меню закрыто
+		this.OpenedMenu = null;
+	}
+
 	/**
 	 * Создает элемент чата (li.chat-item) и добавляет его в самое начало
 	 * истории чатов.
@@ -21,6 +26,24 @@ class LeftBar {
 
 		// Наполняем его внутренностями (шаблонная строка)
 		li.innerHTML = chat.annotation + "<br><span class='chat-item-span'>" + chat.req_count + "</span>"
+
+		// кнопка меню чата (три точки) в правом верхнем углу.
+		const MenuButton = document.createElement('button');
+		MenuButton.className = 'chat-item-menu';
+		MenuButton.type = 'button';
+		MenuButton.title = 'Действия с чатом';
+		MenuButton.innerHTML = '<span></span><span></span><span></span>';
+		li.appendChild(MenuButton);
+
+		// меню чата: 4 пункта поверх чата, появляется волной от трех точек.
+		const MenuPanel = document.createElement('div');
+		MenuPanel.className = 'chat-item-panel';
+		MenuPanel.innerHTML =
+			"<button type='button' class='chat-item-option' data-action='rename'>Переименовать</button>" +
+			"<button type='button' class='chat-item-option' data-action='pin'>Закрепить</button>" +
+			"<button type='button' class='chat-item-option delete' data-action='delete'>Удалить</button>" +
+			"<button type='button' class='chat-item-option' data-action='close'>Назад</button>";
+		li.appendChild(MenuPanel);
 
 		// Кладем готовый li в начало нашего ul
 		listContainer.prepend(li);
@@ -100,13 +123,11 @@ class LeftBar {
 	 * Открывает чат из истории: загружает его сообщения с сервера
 	 * и выводит их в окне чата.
 	 *
-	 * @param {MouseEvent} event -> клик по истории чатов
+	 * @param {HTMLElement} ChatItem -> чат (li), который открываем
 	 */
-	async OpenChat(event) {
-		// ищем чат, по которому кликнули. closest нужен, чтобы клик
-		// по тексту внутри чата (span) тоже открывал его
-		const ChatItem = event.target.closest('.chat-item');
-		if (!ChatItem || Animator.Appearing) {
+	async OpenChat(ChatItem) {
+		// пока окно переходит в режим чата, другой чат не открываем
+		if (Animator.Appearing) {
 			return;
 		}
 		// сбрасываем стриминг, если чат был создан во время стримнга ответа от ИИ
@@ -169,9 +190,81 @@ class LeftBar {
 	}
 
 	/**
+	 * Обрабатывает клик по истории чатов: три точки открывают меню,
+	 * пункт меню выполняет действие, клик по самому чату открывает его.
+	 *
+	 * @param {MouseEvent} event -> клик по истории чатов
+	 */
+	OnHistoryClick(event) {
+		// проверка что клик на 3 точки, для открытия меню
+		const MenuButton = event.target.closest('.chat-item-menu');
+		if (MenuButton) {
+			this.OpenChatMenu(MenuButton.closest('.chat-item'));
+			return;
+		}
+
+		// проверям что клик на 1 из кнопок меню
+		const Option = event.target.closest('.chat-item-option');
+		if (Option) {
+			this.OnMenuOption(Option);
+			return;
+		}
+
+		// проверяем что клик на открытие чата
+		const ChatItem = event.target.closest('.chat-item');
+		if (ChatItem) {
+			this.OpenChat(ChatItem);
+		}
+	}
+
+	/**
+	 * Открывает меню чата: от трех точек расходится волна
+	 * и появляются пункты меню (анимация в left_bar.css).
+	 *
+	 * @param {HTMLElement} ChatItem -> чат (li), у которого открываем меню
+	 */
+	OpenChatMenu(ChatItem) {
+		// одновременно открыто только одно меню
+		this.CloseChatMenu();
+
+		ChatItem.classList.add('menu-open');
+		this.OpenedMenu = ChatItem;
+	}
+
+	/**
+	 * Закрывает открытое меню чата, волна сворачивается обратно.
+	 */
+	CloseChatMenu() {
+		this.OpenedMenu?.classList.remove('menu-open');
+		this.OpenedMenu = null;
+	}
+
+	/**
+	 * Выполняет действие пункта меню чата. Пока работает только "Назад",
+	 * остальные пункты выводят действие в консоль.
+	 *
+	 * @param {HTMLElement} Option -> нажатый пункт меню (button с data-action)
+	 */
+	OnMenuOption(Option) {
+		const Action = Option.dataset.action;
+		const ChatId = Option.closest('.chat-item').id.split("-")[1];
+
+		if (Action === 'close') {
+			this.CloseChatMenu();
+			return;
+		}
+
+		// заглушка: переименование, закрепление и удаление сделаем позже
+		console.log(`Действие "${Action}" для чата ${ChatId}`);
+	}
+
+	/**
 	 * Снимает выделение с открытого чата в истории.
 	 */
 	DeactivateChat() {
+		// меню бывает только у активного чата, закрываем его
+		this.CloseChatMenu();
+
 		// проверяем нужно ли отключать какой то чат
 		if (ChatArea.dataset.chatId) {
 			let SelectedChat = ChatArea.dataset.chatId;
@@ -211,8 +304,14 @@ class LeftBar {
 
 const SideBar = new LeftBar();
 
-// открытие чата по клику на него в истории
-listContainer.addEventListener('click', (event) => SideBar.OpenChat(event));
+// клик по истории чатов: открытие чата или работа с его меню
+listContainer.addEventListener('click', (event) => SideBar.OnHistoryClick(event));
+// клик в любом месте вне открытого меню закрывает его
+document.addEventListener('click', (event) => {
+	if (!event.target.closest('.chat-item.menu-open')) {
+		SideBar.CloseChatMenu();
+	}
+});
 // кнопка нового чата (CreateChatButton из textarea.js)
 CreateChatButton.addEventListener('click', () => SideBar.Reset());
 

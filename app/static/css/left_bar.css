@@ -89,8 +89,13 @@ summary {
 }
 
 .chat-item {
+    /* от него отсчитывается позиция кнопки меню */
+    position: relative;
+
     margin: 0.6rem 0.5rem;
     padding: 0.4rem;
+    /* место справа под кнопку меню, чтобы текст не залезал под нее */
+    padding-right: 2rem;
 
     color: white;
     list-style-type: none;
@@ -98,6 +103,10 @@ summary {
     box-sizing: border-box;
     border: 2px solid #414141;
     border-radius: 16px;
+}
+
+.chat-item.menu-open {
+    border: 2px solid transparent;
 }
 
 .chat-item-span {
@@ -149,4 +158,206 @@ summary {
 
     box-sizing: border-box;
     border-radius: 16px;
+}
+
+/* кнопка меню чата: три горизонтальные точки в правом верхнем углу */
+.chat-item-menu {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.3rem;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+
+    width: 1.7rem;
+    height: 1.3rem;
+    padding: 0;
+
+    background: none;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+
+    /* у неактивного чата кнопки нет: hidden не только прячет ее,
+       но и не дает на нее нажать */
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s, background-color 0.2s;
+}
+
+/* точки */
+.chat-item-menu span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: white;
+
+    transition: transform 0.2s;
+}
+
+/* у активного чата кнопка есть, но прозрачная, пока на нее
+   не навели мышку. у активного чата pointer-events: none,
+   поэтому для кнопки возвращаем auto, иначе hover не сработает */
+.chat-item.active .chat-item-menu {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.chat-item.active .chat-item-menu:hover {
+    opacity: 1;
+    background-color: #515457;
+}
+
+/* при наведении точки по очереди подпрыгивают */
+.chat-item-menu:hover span {
+    animation: menu-dot-jump 0.6s ease;
+}
+
+.chat-item-menu:hover span:nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+.chat-item-menu:hover span:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+@keyframes menu-dot-jump {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-3px); }
+}
+
+/* меню чата: лежит поверх всего чата, обрезано кругом с центром
+   в трех точках. закрыто - круг нулевой, открыто - круг накрывает
+   весь чат, получается волна от точек во все стороны */
+.chat-item-panel {
+    position: absolute;
+    
+    /* нужен чтобы перекрыть рамку border тоже что и top, buttom
+    left и rigth относительно родителя */
+    inset: -2.5px;
+    z-index: 2;
+
+    display: grid;
+    /* настрока, чтобы элементы занимали одинаковую ширину колонки */
+    grid-template-columns: 1fr 1fr;
+
+    /* border-radius как у chat-item чтобы совпадал */
+    border-radius: 16px;
+    overflow: hidden;
+    /* цвет волны, такой же как у пунктов, поэтому до появления
+       креста меню выглядит сплошным */
+    background-color: rgb(48, 48, 114);
+
+    /* центр круга - середина кнопки с точками
+       (right 0.3rem + половина ширины 1.7rem, top 0.35rem + половина высоты 1.3rem,
+       + 2px, потому что панель начинается на рамке, а кнопка внутри нее) */
+    clip-path: circle(0 at calc(100% - 1.15rem - 2px) calc(1rem + 2px));
+    /* закрытое меню не перехватывает клики */
+    pointer-events: none;
+
+    /* при закрытии волна сворачивается после того,
+       как исчезнут надписи и крест */
+    transition: clip-path 0.28s ease-in 0.2s;
+}
+
+.chat-item.menu-open .chat-item-panel {
+    /* 150% хватает, чтобы круг из угла накрыл весь чат */
+    clip-path: circle(150% at calc(100% - 1.15rem - 2px) calc(1rem + 2px));
+    /* у активного чата pointer-events: none, для меню возвращаем */
+    pointer-events: auto;
+
+    /* при открытии волна идет сразу */
+    transition: clip-path 0.3s ease-out;
+}
+
+/* крест между пунктами: ::before - вертикальная линия, ::after -
+   горизонтальная. absolute, чтобы они не заняли ячейки сетки,
+   z-index - чтобы были поверх пунктов */
+.chat-item-panel::before,
+.chat-item-panel::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    background-color: #26282a;
+    /* линии не мешают нажимать на пункты под ними */
+    pointer-events: none;
+
+    /* при закрытии крест сворачивается сразу */
+    transition: transform 0.15s ease-in;
+}
+
+/* вертикальная линия по центру, во всю высоту */
+.chat-item-panel::before {
+    top: 0;
+    bottom: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    /* сжата в точку по высоте, scale считается от центра,
+       поэтому растет из середины вверх и вниз */
+    transform: scaleY(0);
+}
+
+/* горизонтальная линия по центру, во всю ширину */
+.chat-item-panel::after {
+    left: 0;
+    right: 0;
+    top: calc(50% - 1px);
+    height: 2px;
+    /* растет из середины влево и вправо */
+    transform: scaleX(0);
+}
+
+/* при открытии крест вырастает, когда волна почти прошла */
+.chat-item.menu-open .chat-item-panel::before,
+.chat-item.menu-open .chat-item-panel::after {
+    transform: scale(1);
+    transition: transform 0.3s ease-out 0.3s;
+}
+
+/* пункт меню */
+.chat-item-option {
+    padding: 0;
+
+    color: white;
+    font-size: 0.75rem;
+
+    background-color: rgb(48, 48, 114);
+    border: none;
+    /* углы не скругляем: внешние скругляет панель (overflow: hidden) */
+    border-radius: 0;
+    cursor: pointer;
+
+    /* пока волна идет, пункты спрятаны. только opacity, без transform:
+       после анимации transform браузер выравнивает текст по пикселям,
+       и он подпрыгивает */
+    opacity: 0;
+    /* при закрытии пункты исчезают быстро и все сразу */
+    transition: opacity 0.15s, background-color 0.2s;
+}
+
+
+.chat-item.menu-open .chat-item-option {
+    opacity: 1;
+    /* при открытии пункты появляются по очереди, когда вырос крест.
+       фон пунктов такой же, как у волны, поэтому видно, как
+       проявляется только текст */
+    transition: opacity 0.25s ease var(--delay),
+        background-color 0.2s;
+}
+
+.chat-item-option:nth-child(1) { --delay: 0.5s; }
+.chat-item-option:nth-child(2) { --delay: 0.57s; }
+.chat-item-option:nth-child(3) { --delay: 0.64s; }
+.chat-item-option:nth-child(4) { --delay: 0.71s; }
+
+.chat-item-option:hover {
+    background-color: #515457;
+}
+
+/* удаление выделяем красным при наведении */
+.chat-item-option.delete:hover {
+    color: #ffb3b3;
+    background-color: #5a2a2a;
 }
