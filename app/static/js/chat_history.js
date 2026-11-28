@@ -25,6 +25,13 @@ class LeftBar {
 		li.id = 'chat-' + chat.id; // Даем id для взаимодействия
 
 		// Наполняем его внутренностями (шаблонная строка)
+		// создаем эллемент название
+		// создем эллемент для количества запросов
+		const ReqCountSpan = document.createElement('spna');
+		ReqCountSpan.className = 'chat-item-req';
+		ReqCountSpan.textContent = chat.req_count;
+		
+		// добавляем его
 		li.innerHTML = chat.annotation + "<br><span class='chat-item-span'>" + chat.req_count + "</span>"
 
 		// кнопка меню чата (три точки) в правом верхнем углу.
@@ -56,11 +63,12 @@ class LeftBar {
 	async RenderChats() {
 		try {
 			// получаем чаты с сервера
-			let response = await fetch('/get_chats')
+			let response = await fetch('/get_chats', {method: "GET"})
 
-			// Очищаем список на всякий случай
+			// Очищаем список навсякий случай
 			listContainer.innerHTML = '';
-
+			
+			// если сервер ответил ошикбой
 			if (!response.ok) {
 				const ErrorJson = await response.json()
 
@@ -240,22 +248,83 @@ class LeftBar {
 	}
 
 	/**
+	 * Удаляет чат из интерфейса и отправляет запрос на сервер.
+	 * Если запрос не удался, элемент возвращается в список.
+	 * 
+	 * @param {HTMLElement} ChatItem -> элемент чата (li)
+	 */
+	async DeleteChat(ChatItem) {
+		const chatId = ChatItem.id.split("-")[1];
+		const hr = ChatItem.previousElementSibling;
+
+		// 1. Скрываем элемент и линию (становится "None" / invisible)
+		ChatItem.style.display = 'none';
+		if (hr && hr.tagName === 'HR') hr.style.display = 'none';
+
+		// 2. Отправляем запрос на сервер
+		const success = await this._sendDeleteRequest(chatId);
+
+		if (success) {
+			// Если всё хорошо — удаляем совсем
+			if (hr && hr.tagName === 'HR') hr.remove();
+			ChatItem.remove();
+		} else {
+			// Если ошибка — возвращаем видимость
+			ChatItem.style.display = '';
+			if (hr && hr.tagName === 'HR') hr.style.display = '';
+			alert('Не удалось удалить чат. Пожалуйста, попробуйте позже.');
+		}
+	}
+
+
+	/**
+	 * Вспомогательный метод: отправляет запрос на сервер.
+	 * @param {string|number} chatId 
+	 * @returns {Promise<boolean>} true если успешно, false иначе
+	 */
+	async _sendDeleteRequest(chatId) {
+		try {
+			const response = await fetch('/delete_chat', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id: Number(chatId) })
+			});
+
+			return response.ok;
+		} catch (error) {
+			console.error('Ошибка при удалении чата на сервере:', error);
+			return false;
+		}
+	}
+
+	/**
 	 * Выполняет действие пункта меню чата. Пока работает только "Назад",
 	 * остальные пункты выводят действие в консоль.
 	 *
 	 * @param {HTMLElement} Option -> нажатый пункт меню (button с data-action)
 	 */
-	OnMenuOption(Option) {
+	async OnMenuOption(Option) {
 		const Action = Option.dataset.action;
-		const ChatId = Option.closest('.chat-item').id.split("-")[1];
+		const ChatItem = Option.closest('.chat-item');
 
-		if (Action === 'close') {
-			this.CloseChatMenu();
-			return;
+		// вызовы всех функций меню
+		try {
+
+			if (Action === 'close') {
+				this.CloseChatMenu();
+				return;
+			}
+
+			if (Action === 'delete') {
+				await this.DeleteChat(ChatItem);
+				return;
+			}
+
+			// заглушка: переименование, закрепление сделаем позже
+			console.log(`Действие "${Action}" для чата ${ChatItem.id.split("-")[1]}`);
+		} catch (error) {
+			console.error('Ошибка при выполнении действия в меню:', error);
 		}
-
-		// заглушка: переименование, закрепление и удаление сделаем позже
-		console.log(`Действие "${Action}" для чата ${ChatId}`);
 	}
 
 	/**

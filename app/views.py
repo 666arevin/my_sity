@@ -9,7 +9,7 @@ from pathlib import Path
 from datetime import datetime
 from .processors import ChatService
 from .DataBase.core import ChatRepository
-from .DataBase.models import Messages, Chat
+from .DataBase.models import Message, Chat
 from sqlalchemy.exc import SQLAlchemyError
 import logging
 
@@ -112,7 +112,7 @@ def user_input():
     chat_service.save_message(chat_id, role, content, ai_v, message_time)
 
     try:
-        ai_stream = ai_agent.request(content, model="gpt-5.4-mini", stream=True)
+        ai_stream = ai_agent.request(content, stream=True)
     except AIError as error:
 
         # даже если ИИ недоступен, сохраняем сообщение с ошибкой в БД
@@ -239,3 +239,31 @@ def generate_annotation():
         return jsonify({"error": "Чат с указанным id не найден."}), 404
 
     return jsonify({"updated_id": updated_id, "annotation": annotation}), 200
+
+@app.route("/delete_chat", methods=["POST"])
+def delete_chat():
+    """Удаляет чат из БД по его id.
+
+    Args:
+        data (dict): {"id": int} - id чата для удаления.
+
+    Returns:
+        json: {"success": True} со статусом 200, если удаление прошло успешно;
+            {"error": str} со статусом 400, если формат данных неверный;
+            {"error": str} со статусом 404, если чат не найден.
+    """
+    data: dict = request.get_json()
+
+    try:
+        chat_id = int(data["id"])
+    except (TypeError, KeyError, ValueError):
+        return jsonify({"error": "Словарь неправильного формата."}), 400
+
+    # удаляем чаты
+    success = chat_service.delete_chat(chat_id)
+
+    # проверяем что было удаленна хотябы 1 строка
+    if not success:
+        return jsonify({"error": "Чат с указанным id не найден."}), 404
+
+    return jsonify({"success": True}), 200

@@ -246,3 +246,21 @@ class ChatService:
         self.logger.debug("Отработал штатно.")
 
         return messages_array
+
+    def delete_chat(self, chat_id: int) -> bool:
+            """Удаляет чат из БД. Благодаря cascade в модели, связанные сообщения удалятся автоматически.
+    
+            Args:
+                chat_id (int): id чата для удаления.
+    
+            Returns:
+                bool: True, если чат был удален, False, если чат не найден.
+    
+            Raises:
+                SQLAlchemyError: если не удалось удалить чат.
+            """
+            # отправляем запрос в БД на удаление чатов
+            result = self.repository.delete_chat(chat_id)
+            
+            self.logger.debug(f"Удаление чата {chat_id}: {'успешно' if result else 'не найдено'}")
+            return result

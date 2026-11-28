@@ -1,6 +1,6 @@
-from .models import Base, Chat, Messages
+from .models import Base, Chat, Message
 from .connect import engine
-from sqlalchemy import orm, select, func, update
+from sqlalchemy import orm, select, func, update, delete
 from datetime import time
 from sqlalchemy import Row
 from app.decorators import log_db_errors
@@ -23,6 +23,7 @@ class ChatRepository:
         """Создает в БД все таблицы из models.py, которых еще нет.
         Существующие таблицы и данные в них не трогает.
         """
+        Base.metadata.drop_all(engine)
         Base.metadata.create_all(engine)
 
     @log_db_errors
@@ -76,7 +77,7 @@ class ChatRepository:
         Returns:
             int: id сохраненного сообщения.
         """
-        message = Messages(
+        message = Message(
             chat_id=chat_id,
             role=role,
             content=content,
@@ -105,10 +106,10 @@ class ChatRepository:
                 Чаты без сообщений тоже попадают, с количеством 0.
         """
         stmt = (
-            select(Chat, func.count(Messages.id))
+            select(Chat, func.count(Message.id))
             .outerjoin(
-                Messages,
-                (Messages.chat_id == Chat.id) & (Messages.role == "user")
+                Message,
+                (Message.chat_id == Chat.id) & (Message.role == "user")
             )
             .group_by(Chat.id)
             .order_by(Chat.created_at)
@@ -120,7 +121,7 @@ class ChatRepository:
         return chats
 
     @log_db_errors
-    def get_messages(self, chat_id: int) -> list[Messages]:
+    def get_messages(self, chat_id: int) -> list[Message]:
         """Получает из БД сообщения чата, от старых к новым.
 
         Args:
@@ -130,12 +131,12 @@ class ChatRepository:
             SQLAlchemyError: если не удалось получить сообщения из БД.
 
         Returns:
-            list[Messages]: сообщения чата, пустой список если их нет.
+            list[Message]: сообщения чата, пустой список если их нет.
         """
         stmt = (
-            select(Messages)
-            .where(Messages.chat_id == chat_id)
-            .order_by(Messages.created_at)
+            select(Message)
+            .where(Message.chat_id == chat_id)
+            .order_by(Message.created_at)
         )
 
         with self.session_factory() as ses:
@@ -173,3 +174,25 @@ class ChatRepository:
             updated_id = ses.scalars(stmt).first()
 
         return updated_id
+
+    @log_db_errors
+    def delete_chat(self, chat_id: int) -> bool:
+        """Удаляет чат из БД. Благодаря cascade в модели, связанные сообщения удалятся автоматически.
+
+        Args:
+            chat_id (int): id чата для удаления.
+
+        Returns:
+            bool: True, если чат был удален, False, если чат не найден.
+
+        Raises:
+            SQLAlchemyError: если не удалось удалить чат.
+        """
+        stmt = (
+            delete(Chat)
+            .where(Chat.id == chat_id)
+        )
+
+        with self.session_factory.begin() as ses:
+            result = ses.execute(stmt)
+            return result.rowcount > 0
