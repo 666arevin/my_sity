@@ -3,7 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, time, timezone
 import enum
 
-class RoleEnum(enum.Enum):
+class RoleEnum(str, enum.Enum):
     USER = "user"
     ASSISTANT = "assistant"
 
@@ -25,8 +25,11 @@ class Message(Base):
         nullable=False,
         index=True,
     )
-    role: Mapped[RoleEnum] = mapped_column(Enum(RoleEnum), nullable=False)
-    ai_v: Mapped[str | None]
+    role: Mapped[RoleEnum] = mapped_column(
+        Enum(RoleEnum, values_callable=lambda x: [e.value for e in x]),
+        nullable=False
+    )
+    ai_v: Mapped[str | None] = mapped_column(nullable=True)
     content: Mapped[str | None]
     retelling: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
