@@ -24,32 +24,52 @@ class LeftBar {
 		li.className = 'chat-item'; // Даем класс для CSS
 		li.id = 'chat-' + chat.id; // Даем id для взаимодействия
 
-		// Наполняем его внутренностями (шаблонная строка)
-		// создаем эллемент название
-		// создем эллемент для количества запросов
-		const ReqCountSpan = document.createElement('spna');
-		ReqCountSpan.className = 'chat-item-req';
-		ReqCountSpan.textContent = chat.req_count;
-		
-		// добавляем его
-		li.innerHTML = chat.annotation + "<br><span class='chat-item-span'>" + chat.req_count + "</span>"
+		// Название чата (обернуто в span)
+		const annotationSpan = document.createElement('span');
+		annotationSpan.textContent = chat.annotation;
+		annotationSpan.className = 'chat-item-annotation';
+		li.appendChild(annotationSpan);
+
+		// Перенос строки
+		li.appendChild(document.createElement('br'));
+
+		// Количество запросов (в span с классом chat-item-span)
+		const reqCountSpan = document.createElement('span');
+		reqCountSpan.className = 'chat-item-requests';
+		reqCountSpan.textContent = chat.req_count;
+		li.appendChild(reqCountSpan);
 
 		// кнопка меню чата (три точки) в правом верхнем углу.
 		const MenuButton = document.createElement('button');
 		MenuButton.className = 'chat-item-menu';
 		MenuButton.type = 'button';
 		MenuButton.title = 'Действия с чатом';
-		MenuButton.innerHTML = '<span></span><span></span><span></span>';
+		
+		// Создаем три span внутри кнопки через createElement
+		for (let i = 0; i < 3; i++) {
+			MenuButton.appendChild(document.createElement('span'));
+		}
 		li.appendChild(MenuButton);
 
 		// меню чата: 4 пункта поверх чата, появляется волной от трех точек.
 		const MenuPanel = document.createElement('div');
 		MenuPanel.className = 'chat-item-panel';
-		MenuPanel.innerHTML =
-			"<button type='button' class='chat-item-option' data-action='rename'>Переименовать</button>" +
-			"<button type='button' class='chat-item-option' data-action='pin'>Закрепить</button>" +
-			"<button type='button' class='chat-item-option delete' data-action='delete'>Удалить</button>" +
-			"<button type='button' class='chat-item-option' data-action='close'>Назад</button>";
+
+		const options = [
+			{ action: 'rename', text: 'Переименовать' },
+			{ action: 'pin', text: 'Закрепить' },
+			{ action: 'delete', text: 'Удалить', extraClass: 'delete' },
+			{ action: 'close', text: 'Назад' }
+		];
+
+		options.forEach(opt => {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'chat-item-option' + (opt.extraClass ? ` ${opt.extraClass}` : '');
+			btn.dataset.action = opt.action;
+			btn.textContent = opt.text;
+			MenuPanel.appendChild(btn);
+		});
 		li.appendChild(MenuPanel);
 
 		// Кладем готовый li в начало нашего ul
