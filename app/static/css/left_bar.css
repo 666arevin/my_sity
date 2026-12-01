@@ -15,7 +15,7 @@
     border-right: 2px solid #222529;
 
     width: 16rem;
-    min-width: 16rem;
+    min-width: 0;
     max-width: 30rem;
     flex-shrink: 0;
     z-index: 2;
@@ -96,7 +96,8 @@ summary {
     position: relative;
 
     margin: 0.6rem 0.5rem;
-    padding: 0.4rem;
+    padding: 0.5rem;
+    padding-left: 0.8rem;
     /* место справа под кнопку меню, чтобы текст не залезал под нее */
     padding-right: 2rem;
 
@@ -112,11 +113,21 @@ summary {
     border: 2px solid transparent;
 }
 
-.chat-item-span {
+.chat-item-requests {
     opacity: 0.6;
     font-size: 0.8rem;
 
     pointer-events: none;
+}
+
+.chat-item-annotation {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    margin-bottom: 0.16rem;
+    /* Маска для плавного затухания текста справа */
+    mask-image: linear-gradient(to right, black 85%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
 }
 
 

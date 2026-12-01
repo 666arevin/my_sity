@@ -31,9 +31,6 @@ class LeftBar {
 		annotationSpan.className = 'chat-item-annotation';
 		li.appendChild(annotationSpan);
 
-		// Перенос строки
-		li.appendChild(document.createElement('br'));
-
 		// Количество запросов (в span с классом chat-item-span)
 		const reqCountSpan = document.createElement('span');
 		reqCountSpan.className = 'chat-item-requests';
@@ -376,6 +373,7 @@ class LeftBar {
 		const handle = document.querySelector('.resize-handle');
 
 		let isDragging = false;
+		let leftEdge = 0;
 
 		// Функция синхронизации позиции полоски с краем left-bar
 		function syncHandle() {
@@ -391,6 +389,8 @@ class LeftBar {
 
 		const onMouseDown = (e) => {
 			isDragging = true;
+			// Запоминаем левую границу панели в момент начала перетаскивания
+			leftEdge = leftBar.getBoundingClientRect().left;
 			handle.classList.add('active');
 			document.body.style.cursor = 'col-resize';
 			e.preventDefault();
@@ -398,10 +398,23 @@ class LeftBar {
 
 		const onMouseMove = (e) => {
 			if (!isDragging) return;
-			const rect = leftBar.getBoundingClientRect();
-			// Новая ширина = координата мыши минус левый край панели
-			const newWidth = e.clientX - rect.left;
-			leftBar.style.width = `${newWidth}px`;
+
+			const targetWidth = e.clientX - leftEdge;
+			const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+			const threshold = 8 * rootFontSize;
+			const minVisibleWidth = 16 * rootFontSize;
+			
+			// условие, для схлопывание left-bar
+			if (targetWidth < threshold) {
+				// Полностью скрываем панель
+				leftBar.style.width = '0px';
+			} else {
+				// Если ширина в диапазоне [8rem, 16rem], резко показываем 16rem.
+				// Если больше 16rem — позволяем растягивать.
+				const newWidth = Math.max(targetWidth, minVisibleWidth);
+				leftBar.style.width = `${newWidth}px`;
+			}
+
 			syncHandle(); // Обновляем положение полоски при движении
 		};
 
