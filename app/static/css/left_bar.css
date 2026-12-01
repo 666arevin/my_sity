@@ -5,6 +5,7 @@
     flex: 1;
     /* не растягивается под содержимое чата, иначе уезжает вниз */
     min-height: 0;
+    position: relative;
 }
 
 .left-bar {
@@ -13,14 +14,16 @@
     background-color: #171717;
     border-right: 2px solid #222529;
 
+    width: 16rem;
     min-width: 16rem;
-    flex-shrink: 1;
+    max-width: 30rem;
+    flex-shrink: 0;
     z-index: 2;
+    position: relative;
 
     overflow-y: auto;
     /* доавляет прокрутку */
     color-scheme: light dark;
-    transition: 0.3s;
 }
 
 
@@ -354,6 +357,21 @@ summary {
 
 .chat-item-option:hover {
     background-color: #515457;
+}
+
+/* Полоска для растягивания left-bar */
+.resize-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    cursor: col-resize;
+    z-index: 3;
+    transition: background-color 0.2s;
+}
+
+.resize-handle.active {
+    background-color: rgb(48, 48, 114);
 }
 
 /* удаление выделяем красным при наведении */

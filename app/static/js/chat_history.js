@@ -10,6 +10,7 @@ class LeftBar {
 	constructor() {
 		// чат (li), у которого сейчас открыто меню, null - меню закрыто
 		this.OpenedMenu = null;
+		this._initResizer();
 	}
 
 	/**
@@ -362,6 +363,58 @@ class LeftBar {
 			document.querySelector(`#chat-${SelectedChat}`)?.classList.remove('active');
 			delete ChatArea.dataset.chatId;
 		}
+	}
+
+	/**
+	 * Инициализация функции растягивания боковой панели.
+	 * @private
+	 */
+	_initResizer() {
+		// находим нужный контейнер
+		const leftBar = document.querySelector('.left-bar');
+		// находим уже существующую полоску в HTML
+		const handle = document.querySelector('.resize-handle');
+
+		let isDragging = false;
+
+		// Функция синхронизации позиции полоски с краем left-bar
+		function syncHandle() {
+			const rect = leftBar.getBoundingClientRect();
+			const parentRect = leftBar.parentElement.getBoundingClientRect();
+			// Вычисляем позицию относительно родителя (.wrapper)
+			// получаем расстояние от левого края wrapper до правого края left-bar
+			handle.style.left = `${rect.right - parentRect.left}px`;
+		};
+
+		// Начальная позиция
+		syncHandle();
+
+		const onMouseDown = (e) => {
+			isDragging = true;
+			handle.classList.add('active');
+			document.body.style.cursor = 'col-resize';
+			e.preventDefault();
+		};
+
+		const onMouseMove = (e) => {
+			if (!isDragging) return;
+			const rect = leftBar.getBoundingClientRect();
+			// Новая ширина = координата мыши минус левый край панели
+			const newWidth = e.clientX - rect.left;
+			leftBar.style.width = `${newWidth}px`;
+			syncHandle(); // Обновляем положение полоски при движении
+		};
+
+		const onMouseUp = () => {
+			if (!isDragging) return;
+			isDragging = false;
+			handle.classList.remove('active');
+			document.body.style.cursor = '';
+		};
+
+		handle.addEventListener('mousedown', onMouseDown);
+		document.addEventListener('mousemove', onMouseMove);
+		document.addEventListener('mouseup', onMouseUp);
 	}
 
 	/**
