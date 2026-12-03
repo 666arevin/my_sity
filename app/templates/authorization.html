@@ -39,10 +39,125 @@
                 <div id='arrow-ico' class="arrow-right"></div>
             </div>
             <ul class="drop-down-list first-drop-list">
-                <!-- Сюда JS будет добавлять li -->
-                <li class="drop-menu-item"><span class="main-info">ChatGPT</span></li>
-                <li class="drop-menu-item"><span class="main-info">DeepSeek</span></li>
-                <li class="drop-menu-item"><span class="main-info">Gemini</span></li>
+                <li class="table-header">
+                    <span>Модель</span>
+                    <span>In, $/1M</span>
+                    <span>Out, $/1M</span>
+                    <span>Context</span>
+                    <span>Info</span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">ChatGPT<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.15<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.60<a href="#" class="cell-link"></a></span>
+                    <span class="cell">128k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="https://openai.com" target="_blank" class="more-info-link">🔗</a><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">DeepSeek<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.15-0.3<a href="https://api-docs.deepseek.com/quick_start/pricing/#:~:text=OFF%2DPEAK-,%240.15,-%240.66" class="cell-link" target="_blank"></a></span>
+                    <span class="cell">0.28<a href="#" class="cell-link"></a></span>
+                    <span class="cell">64k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="https://deepseek.com" target="_blank" class="more-info-link">🔗</a><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Gemini<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.075<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.30<a href="#" class="cell-link"></a></span>
+                    <span class="cell">1M<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="https://gemini.google.com" target="_blank" class="more-info-link">🔗</a><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Claude 3.5 Sonnet<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.15<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.60<a href="#" class="cell-link"></a></span>
+                    <span class="cell">200k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Llama 3 70B<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.05<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.15<a href="#" class="cell-link"></a></span>
+                    <span class="cell">8k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">GPT-4o<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.10<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.30<a href="#" class="cell-link"></a></span>
+                    <span class="cell">128k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Mistral Large<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.12<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.45<a href="#" class="cell-link"></a></span>
+                    <span class="cell">32k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Grok-1<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.20<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.70<a href="#" class="cell-link"></a></span>
+                    <span class="cell">50k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Qwen 2<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.08<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.25<a href="#" class="cell-link"></a></span>
+                    <span class="cell">128k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Phi-3<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.01<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.05<a href="#" class="cell-link"></a></span>
+                    <span class="cell">4k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Gemma 2<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.04<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.12<a href="#" class="cell-link"></a></span>
+                    <span class="cell">8k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Command R+<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.10<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.35<a href="#" class="cell-link"></a></span>
+                    <span class="cell">128k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Mixtral 8x22B<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.15<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.50<a href="#" class="cell-link"></a></span>
+                    <span class="cell">64k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Yi-34B<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.05<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.15<a href="#" class="cell-link"></a></span>
+                    <span class="cell">8k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Solar<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.03<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.10<a href="#" class="cell-link"></a></span>
+                    <span class="cell">4k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
+                <li class="drop-menu-item table-row">
+                    <span class="main-info cell">Falcon 180B<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.25<a href="#" class="cell-link"></a></span>
+                    <span class="cell">0.80<a href="#" class="cell-link"></a></span>
+                    <span class="cell">20k<a href="#" class="cell-link"></a></span>
+                    <span class="cell"><a href="#" class="cell-link"></a></span>
+                </li>
             </ul>
         </div>
         <div class="drop-down-menu second-drop-menu">
@@ -52,15 +167,15 @@
             </div>
             <ul class="drop-down-list second-drop-list">
                 <!-- Сюда JS будет добавлять li -->
-                <li class="drop-menu-item">
+                <li class="mode-menu-item">
                     <span class="main-info">Low</span><br>
                     <span class="explanation">Режим поверхностного рассуждения, максимальная экономия токенов</span>
                 </li>
-                <li class="drop-menu-item">
+                <li class="mode-menu-item">
                     <span class="main-info">Medium</span><br>
                     <span class="explanation">Стандартный режим с балансом между качеством и скоростью</span>
                 </li>
-                <li class="drop-menu-item">
+                <li class="mode-menu-item">
                     <span class="main-info">Deep</span><br>
                     <span class="explanation">Глубокий анализ, ИИ помнит контекст в деталях</span>
                 </li>

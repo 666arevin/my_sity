@@ -14,36 +14,72 @@ const ButtonContainer_2 = document.querySelector('#ai-mode');
 const DropMenu_2 = document.querySelector('.second-drop-list');
 // это кнопка, нужен для изменения текста на выбранный пункт
 const Button_2 = document.querySelector('#choose-mode');
+const Wrapper = document.querySelector('.wrapper');
 
 
-function OpenMenu(event, parent_container, menu, button) {
-    // делаем список видимым если он еще не открыт
-    let isVisible = parent_container.classList.toggle("visible")
-    // останавливаем событие, чтобы меню сразу не закрылось
-    event.stopPropagation()
+/**
+ * Открывает указанное меню и одновременно закрывает все другие открытые меню.
+ * Предотвращает всплытие события, чтобы избежать мгновенного закрытия.
+ * 
+ * @param {MouseEvent} event - Объект события клика.
+ * @param {HTMLElement} parent_container - DOM-элемент контейнера меню, которое нужно открыть.
+ */
+function OpenMenu(event, parent_container) {
+    const isCurrentlyVisible = parent_container.classList.contains("visible");
+
+    // Сначала полностью сбрасываем всё состояние всех меню, чтобы избежать конфликтов перекрытия
+    ParentContainer.classList.remove("visible");
+    ParentContainer_2.classList.remove("visible");
+
+    // Если целевое меню не было уже открыто, добавляем класс видимости
+    if (!isCurrentlyVisible) {
+        parent_container.classList.add("visible");
+    }
+
+    event.stopPropagation();
 }
 
+/**
+ * Закрывает конкретное меню путем удаления класса видимости.
+ * 
+ * @param {HTMLElement} parent_container - DOM-элемент контейнера меню, которое нужно закрыть.
+ */
 function CloseMenu(parent_container) {
-    // удаляем класс, который делал список видимым
     parent_container.classList.remove("visible");
 }
 
+/**
+ * Обрабатывает событие выбора пункта из выпадающего списка.
+ * Извлекает текстовое содержимое выбранного элемента и обновляет текст соответствующей кнопки.
+ * 
+ * @param {MouseEvent} event - Объект события клика.
+ * @param {HTMLElement} parent_container - Контейнер текущего активного меню.
+ * @param {HTMLElement} button - Элемент кнопки, текст которой должен быть обновлен.
+ */
 function ChooseListItem(event, parent_container, button) {
+    // Ищем ближайший родительский элемент пункта меню (поддерживает оба типа классов)
+    const item = event.target.closest('.drop-menu-item, .mode-menu-item');
     
-    // если клик по пункту из списка
-    if (event.target.classList.contains('drop-menu-item')) {
-        // получаем текст элемента, на котрой кликнули
-        let TargetText = event.target.querySelector(".main-info").textContent
-        // меняем текст кнопки на выбранный
+    if (item) {
+        // Получаем текстовое представление основного контента (.main-info)
+        let TargetText = item.querySelector(".main-info").textContent;
+        // Визуально обновляем кнопку выбранным значением
         button.textContent = TargetText;
 
+        // Закрываем меню после успешного выбора
         CloseMenu(parent_container);
     }
 }
 
+/**
+ * Глобальный обработчик для закрытия всех открытых меню при клике вне области выбора.
+ * Используется как слушатель на уровне window.
+ * 
+ * @param {MouseEvent} event - Объект события клика.
+ */
 function CloseAllMenus(event) {
-    // если клик не по пункту, закрываем все меню
-    if (!event.target.classList.contains("drop-menu-item")) {
+    // Если целью клика не является пункт меню, скрываем все активные контейнеры
+    if (!event.target.closest('.drop-menu-item, .mode-menu-item')) {
         ParentContainer.classList.remove("visible");
         ParentContainer_2.classList.remove("visible");
     }
@@ -53,16 +89,16 @@ function CloseAllMenus(event) {
 // вещаем слушатели
 // слушатель который будет закрывать все меню
 window.addEventListener('click', (event) => CloseAllMenus(event))
-// Клик по контейнеру, который ответчает за открытие
+// Клик по контейнеру, который отвечает за открытие
 ButtonContainer.addEventListener(
     'click',
      (event) => OpenMenu(
-        event, ParentContainer, DropMenu, Button
+        event, ParentContainer
      ))
 ButtonContainer_2.addEventListener(
     'click',
      (event) => OpenMenu(
-        event, ParentContainer_2, DropMenu_2, Button_2
+        event, ParentContainer_2
      ))
 
 // слушатель для списка

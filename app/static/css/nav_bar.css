@@ -1,3 +1,4 @@
+/* --- ОБЩИЕ НАСТРОЙКИ И КОМПОНЕНТЫ ПАНЕЛИ НАВИГАЦИИ --- */
 body {
     margin: 0;
     padding: 0;
@@ -6,31 +7,24 @@ body {
 .nav-bar {
     display: flex;
     margin: 0;
-    /* padding: 0.6rem; */
     background-color: #222529;
     height: 3.4rem;
-    /* body - flex колонка, не даем ему сжимать навбар */
     flex-shrink: 0;
 }
 
 .logo-bar {
     display: flex;
     align-items: center;
-
     background-color: #171717;
     border-bottom: 3px solid #222529;
-
     width: 16rem;
-
 }
 
 .site-logo {
     width: 36px;
     height: 36px;
-
     margin-left: 0.5rem;
 }
-
 
 .reset-logo-name {
     margin: 0;
@@ -43,22 +37,18 @@ body {
 
 .logo-name {
     color: #fff;
-
     font-size: 1.5rem;
     margin: auto auto;
-
     font-family: "Sekuya", system-ui;
     font-weight: 400;
     font-style: normal;
     word-spacing: -3px;
-
     position: relative;
     overflow: hidden;
 }
 
 .ai-list-bar {
     width: 10rem;
-
     display: flex;
     justify-content: center;
     align-items: center;
@@ -68,10 +58,8 @@ body {
     height: 2rem;
     border: none;
     background: transparent;
-
     color: #fff;
 }
-
 
 .option-item {
     background-color: #222529;
@@ -99,11 +87,9 @@ body {
 .first-list-item {
     color: white;
     background-color: #2c3035;
-
     border-radius: 0.5rem;
     padding: 0.6rem;
     margin: 0rem 0.4rem;
-
     position: relative;
     overflow: hidden;
 }
@@ -112,14 +98,13 @@ body {
     cursor: pointer;
 }
 
-/* div вв котором лежит список и кнопка и все остальное */
+/* Контейнер выпадающего меню */
 .drop-down-menu {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: start;
     flex-direction: row;
-
     margin-left: 1.5rem;
     width: 6rem;
 }
@@ -127,7 +112,6 @@ body {
 .edging {
     display: flex;
     align-items: center;
-
     padding: 0.5rem;
     border-radius: 10px;
 }
@@ -136,107 +120,195 @@ body {
     cursor: pointer;
 }
 
-.drop-menu:hover {
-    cursor: pointer;
-}
-
-
-/* кнопка для активации выпадающего меню */
+/* Кнопка активации меню */
 .drop-menu {
     padding: 0;
-
     background-color: #222529;
     color: #fff;
     border: none;
-
     font-family: "Libre Franklin", sans-serif;
     font-optical-sizing: auto;
     font-weight: 500;
     font-size: 0.95rem;
 }
 
-
-/* выпадающее меню */
-.drop-down-list {
-    margin: 0;
-    padding: 0;
-
-    display: none;
-    border-radius: 18px;
-    overflow: hidden;
-
-    position: absolute;
-    top: 100%;
-
-    z-index: 1;
-
-}
-
-.second-drop-list {
-    width: 16rem;
-}
-
-/* стрелоочка вниз вправо */
-.arrow-right {
-    margin-left: 0.5rem;
-
-    border-bottom: 5px solid transparent;
-    border-left: 5px solid white;
-    border-top: 5px solid transparent;
-    /* стрелка вниз */
-}
-
-.explanation {
-    font-weight: 300;
-    font-size: 0.75rem;
-
-    pointer-events: none;
-}
-
-
-.drop-menu-item {
-    padding: 1rem;
-    margin: 0;
-
-    list-style-type: none;
-    background-color: #171717;
-    color: #fff;
-
-    transition: 0.3s;
-}
-
-.drop-menu-item:hover {
-    background-color: #2c3035;
-
+.drop-menu:hover {
     cursor: pointer;
 }
 
-/* появляется меню */
+/* Базовые стили списка */
+.drop-down-list {
+    margin: 0;
+    padding: 0;
+    display: none;
+    border-radius: 18px;
+    overflow: hidden;
+    position: absolute;
+    top: 100%;
+    z-index: 1;
+}
+
+.drop-down-list li:last-child {
+    border-bottom: none;
+}
+
+/* Стрелочка */
+.arrow-right {
+    margin-left: 0.5rem;
+    border-bottom: 5px solid transparent;
+    border-left: 5px solid white;
+    border-top: 5px solid transparent;
+}
+
+/* Состояния видимости */
 .visible .drop-down-list {
     display: flex;
     flex-direction: column;
 }
 
-/* что делает стрелочка */
 .visible .edging #arrow-ico {
     transform: rotate(90deg);
 }
 
-/* что происходит с кнопкой */
 .visible .edging {
     background-color: #2c3035 !important;
 }
 
-/* что происходит с кнопкой */
 .visible .edging .drop-menu {
     background-color: #2c3035 !important;
 }
 
-.main-info {
-    pointer-events: none;
+
+/* --- ПЕРВЫЙ ВЫПАДАЮЩИЙ СПИСОК (МОДЕЛИ ИИ / ТАБЛИЦА) --- */
+.first-drop-list {
+    width: 55rem;
+    height: 35rem;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+/* Стили для таблицы внутри первого списка */
+.table-header {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 0.8fr;
+    background-color: rgb(48, 48, 114);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    padding: 0.6rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.table-header span {
+    padding: 0 0.5rem;
+    position: relative;
+}
+
+.table-header span::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 25%;
+    height: 50%;
+    width: 1px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.drop-menu-item, .mode-menu-item {
+    margin: 0;
+    background-color: #171717;
+    color: #fff;
+    list-style-type: none;
+    border-bottom: 1px solid #2c3035;
+    padding: 1rem;
+}
+
+/* Строки таблицы */
+.table-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 0.8fr;
+    text-align: center;
+    padding: 0;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.table-row:has(.main-info:hover) {
+    background-color: #2c3035;
+}
+
+.table-row .cell:hover {
+    background-color: #2c3035;
+}
+
+.table-row .cell, .table-row .main-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    padding: 0.6rem 0.5rem;
+    position: relative;
+    transition: 0.3s;
+}
+
+/* Невидимая ссылка в ячейке */
+.cell-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    text-decoration: none;
+}
+
+/* Разделительные линии в таблице */
+.table-row .cell::after, .table-row .main-info::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 25%;
+    height: 50%;
+    width: 1px;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.table-row .cell:last-child::after, 
+.table-header span:last-child::after {
+    display: none;
+}
+
+.more-info-link {
+    color: #58a6ff;
+    text-decoration: none;
+    font-size: 1.1rem;
 }
 
 
+/* --- ВТОРОЙ ВЫПАДАЮЩИЙ СПИСОК (РЕЖИМЫ РАБОТЫ) --- */
+.second-drop-list {
+    width: 16rem;
+}
+
+.mode-menu-item:hover {
+    background-color: #2c3035;
+    cursor: pointer;
+}
+
+.explanation {
+    font-weight: 300;
+    font-size: 0.75rem;
+    pointer-events: none;
+    display: flex;
+}
+
+
+/* --- АДАПТИВНОСТЬ --- */
 @media (max-width: 630px) {
     #support-button {
         display: none;

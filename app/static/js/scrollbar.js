@@ -1,4 +1,4 @@
-const TableWrap = document.querySelectorAll('.table-wrap');
+const TableWrap = document.querySelectorAll('.table-wrap, .first-drop-list');
 
 function activescroll (event) {
     event.target.classList.add('scroll');
@@ -14,8 +14,8 @@ for (const i of TableWrap) {
 }
 
 // элементы, у которых полоса прокрутки прячется в состоянии покоя
-// это поле где пользователь вводит промпт и основной оверлей
-const AutoHideScroll = document.querySelectorAll('#user-prompt, .chat-area');
+// это поле где пользователь вводит промпт, основной оверлей и выпадающий список
+const AutoHideScroll = document.querySelectorAll('#user-prompt, .chat-area, .first-drop-list');
 // через сколько мс покоя прятать полосу прокрутки
 const ScrollHideDelay = 1000;
 // за сколько мс полоса плавно исчезает
