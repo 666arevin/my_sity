@@ -3,6 +3,8 @@ import json
 import markdown
 from typing import Callable, Generator
 import logging
+from pathlib import Path
+import hashlib
 
 # логгер этого модуля, настройки берутся из data/logging_config.json
 logger = logging.getLogger(__name__)
@@ -126,3 +128,16 @@ def code_parser(text: str) -> str:
 
         # Получаем CSS для вставки в <style>
     return str(soup)
+
+
+def get_file_hash(filepath: str | Path) -> str:
+    """Вычисляет SHA-256 хеш файла.
+
+    Args:
+        filepath (str | Path): Путь к файлу.
+
+    Returns:
+        str: Hex-представление хеша.
+    """
+    with open(filepath, mode="rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
