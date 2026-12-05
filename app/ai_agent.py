@@ -44,8 +44,8 @@ class AIAgent():
 
         # адрес API OpenRouter
         self.url = config["url"]
-        # псевдонимы моделей и их реальные названия
-        self.models: list = config["models"]
+        # псевдонимы моделей и их реальные названия (Имя -> ID)
+        self.models: dict = config["models"]
         # тексты ошибок для пользователя по коду ответа OpenRouter,
         # ключи в json всегда строки: "429", а не 429
         self.http_errors: dict = config["http_errors"]
@@ -62,7 +62,7 @@ class AIAgent():
     def request(
         self,
         prompt: str,
-        model: str = "nvidia/nemotron-3.5-super-vl:free",
+        model: str = "Auto Router",
         sys_prompt: str = "default",
         stream: bool = False
     ) -> Generator[str, None, None] | str:
@@ -70,8 +70,8 @@ class AIAgent():
 
         Args:
             prompt (str): Ввод пользователя
-            model (str, optional): Название модели, которую необходимо использовать.
-                                   Defaults to "nvidia/nemotron-3.5-super-vl:free".
+            model (str, optional): Человекочитаемое название модели (ключ в конфиге).
+                                   Defaults to "Auto Router".
             sys_prompt (str, optional): Ключ системного промпта из sys_prompts.
                                         Defaults to "default".
             stream (bool, optional): True - ответ стримингом (генератор чанков),
@@ -83,8 +83,13 @@ class AIAgent():
         """
         self.logger.debug("Начал работу")
 
-        # Проверяем, существует ли указанная модель в списке доступных
-        if model not in self.models:
+        # Преобразуем имя модели в её реальный ID
+        if model in self.models:
+            actual_model_id = self.models[model]
+        elif model in self.models.values():
+            # Поддержка передачи ID напрямую (для обратной совместимости во время миграции)
+            actual_model_id = model
+        else:
             raise NonExistentModel()
 
         # Безопасное получение системного промпта
@@ -92,7 +97,7 @@ class AIAgent():
 
         # тело запроса к ИИ, общее для обоих режимов
         payload = {
-            "model": model,
+            "model": actual_model_id,
             "stream": stream,
             "messages": [
                 {
