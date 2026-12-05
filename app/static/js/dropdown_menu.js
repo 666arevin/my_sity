@@ -126,8 +126,15 @@ class ModelsRenderer {
      * Форматирует число контекста (например, 128000 -> 128k).
      */
     _formatContext(value) {
-        if (!value || typeof value !== 'number') return 'None';
+        if (!value || typeof value !== 'number') return '-';
         return value >= 1000 ? `${Math.round(value / 1000)}k` : value;
+    }
+
+    /**
+     * Форматирует цену (округление до 2 знаков, обработка ошибок).
+     */
+    _formatPrice(price) {
+        return (price === null || typeof price !== 'number' || price < 0 ? '-' : price.toFixed(2));
     }
 
     /**
@@ -142,9 +149,6 @@ class ModelsRenderer {
         li.dataset.supportedEfforts = JSON.stringify(model.supported_efforts || []);
         li.dataset.defaultEffort = model.default_effort || '';
 
-        // Обработка цен (проверка на отрицательные значения как заглушки или null и округление до 2 знаков)
-        const formatPrice = (p) => (p === null || typeof p !== 'number' || p < 0 ? '-' : p.toFixed(2));
-        
         // Формируем контент для колонки Info. 
         // Иконка лежит в потоке для центровки, а .cell-link — абсолютный оверлей для клика.
         let infoContent = '';
@@ -157,8 +161,8 @@ class ModelsRenderer {
         // Порядок согласно Варианту Б: name | prompt | completion | context | intelligence | info
         li.innerHTML = `
             <span class="main-info cell">${model.model_name}<a href="#" class="cell-link"></a></span>
-            <span class="cell">${formatPrice(model.price_prompt_per_1m)} <a href="#" class="cell-link"></a></span>
-            <span class="cell">${formatPrice(model.price_completion_per_1m)} <a href="#" class="cell-link"></a></span>
+            <span class="cell">${this._formatPrice(model.price_prompt_per_1m)} <a href="#" class="cell-link"></a></span>
+            <span class="cell">${this._formatPrice(model.price_completion_per_1m)} <a href="#" class="cell-link"></a></span>
             <span class="cell">${this._formatContext(model.context_length)}<a href="#" class="cell-link"></a></span>
             <span class="cell">${model.intelligence_index ?? '-'} <a href="#" class="cell-link"></a></span>
             <span class="cell">${infoContent}</span>
