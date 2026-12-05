@@ -26,7 +26,6 @@
         "NVIDIA: Nemotron 3 Ultra (free)": "nvidia/nemotron-3-ultra-550b-a55b:free",
         "Baidu: ERNIE-5.5-Flash-Preview (free)": "baidu/ernie-5.5-flash-preview:free",
         "NVIDIA: Nemotron 3.5 Super VL (free)": "nvidia/nemotron-3.5-super-vl:free",
-        "perplexity/pplx-decider-v1.3:free": "perplexity/pplx-decider-v1.3:free",
         "Google: Gemma 4 26B A4B  (free)": "google/gemma-4-26b-a4b-it:free",
         "Google: Gemma 4 31B (free)": "google/gemma-4-31b-it:free",
         "Auto Router": "openrouter/auto"
@@ -63,5 +62,6 @@
     "route": "fallback",
     "transforms": [
         "unfiltered"
-    ]
+    ],
+    "aggregator_domain": "https://openrouter.ai/"
 }

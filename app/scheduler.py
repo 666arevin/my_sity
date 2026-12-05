@@ -11,7 +11,7 @@ import logging
 import json
 
 BASE_DIR = Path(__file__).resolve().parent
-SAVE_DIR = BASE_DIR / "app" / "data"
+SAVE_DIR = BASE_DIR / "data"
 # Создаем папку заранее при импорте модуля
 SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -34,6 +34,18 @@ class CatalogProvider:
         )
         self.adapter = HTTPAdapter(max_retries=retry_strategy)
 
+        # достаем из файла домен аггрегатора, чтобы сделать ссылки на страницы
+        file_path = SAVE_DIR / "ai_config.json"
+
+        # если нужных данных нет, то домен будет error
+        if file_path.exists():
+            with open(file_path, mode="r", encoding="utf-8") as f:
+                data: dict = json.load(f)
+                self.aggregator_domen = data.get("aggregator_domain", "error")
+        else:
+            self.aggregator_domen = "error"
+
+
     def _load_models_list(self) -> List[str]:
         """Загружает список ID разрешенных моделей из локального конфига.
 
@@ -46,7 +58,7 @@ class CatalogProvider:
 
         with open(file_path, mode="r", encoding="utf-8") as f:
             data: dict = json.load(f)
-            return data.get("models", [])
+            return data.get("models", {}).values()
 
 
 
@@ -146,7 +158,8 @@ class CatalogProvider:
             ),
             "default_effort": self._get(
                 models_data, "reasoning", "default_effort"
-            )
+            ),
+            "detailed_info_link": f"{self.aggregator_domen}{models_data.get("id")}"
         }
 
         return processed_data
@@ -182,7 +195,7 @@ class CatalogProvider:
         Returns:
             int: Код статуса операции (0 при ошибке, иначе успех).
         """
-        wrapped_data: Dict[str, Any] = {"data": list()}
+        wrapped_data: Dict[str, List] = {"data": list()}
         with requests.Session() as session:
             session.mount("https://", self.adapter)
 

@@ -87,7 +87,7 @@ class AIAgent():
         if model in self.models:
             actual_model_id = self.models[model]
         elif model in self.models.values():
-            # Поддержка передачи ID напрямую (для обратной совместимости во время миграции)
+            # Поддержка передачи ID напрямую (для обратной совместимости)
             actual_model_id = model
         else:
             raise NonExistentModel()

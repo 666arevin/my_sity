@@ -27,7 +27,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/google/gemini-4-neon"
         },
         {
             "id": "openai/gpt-6.2-astra",
@@ -55,7 +56,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/openai/gpt-6.2-astra"
         },
         {
             "id": "openai/gpt-6.2-sol",
@@ -83,7 +85,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/openai/gpt-6.2-sol"
         },
         {
             "id": "baidu/ernie-5.5-flash-preview:free",
@@ -108,7 +111,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/baidu/ernie-5.5-flash-preview:free"
         },
         {
             "id": "deepseek/deepseek-v4.1-flash-1017",
@@ -134,7 +138,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017"
         },
         {
             "id": "nvidia/nemotron-3.5-super-vl:free",
@@ -156,7 +161,8 @@
             "price_prompt_per_1m": 0.0,
             "price_completion_per_1m": 0.0,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free"
         },
         {
             "id": "anthropic/claude-haiku-5.5",
@@ -185,7 +191,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/anthropic/claude-haiku-5.5"
         },
         {
             "id": "openai/gpt-6.1-sol",
@@ -213,7 +220,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/openai/gpt-6.1-sol"
         },
         {
             "id": "anthropic/claude-sonnet-5.5",
@@ -241,7 +249,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/anthropic/claude-sonnet-5.5"
         },
         {
             "id": "openai/gpt-6-luna",
@@ -270,7 +279,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/openai/gpt-6-luna"
         },
         {
             "id": "anthropic/claude-opus-5.5",
@@ -298,7 +308,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/anthropic/claude-opus-5.5"
         },
         {
             "id": "x-ai/grok-4.7",
@@ -325,7 +336,8 @@
                 "medium",
                 "low"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/x-ai/grok-4.7"
         },
         {
             "id": "deepseek/deepseek-v4.1-flash",
@@ -351,7 +363,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/deepseek/deepseek-v4.1-flash"
         },
         {
             "id": "meta/muse-spark-1.3-contributor",
@@ -381,7 +394,8 @@
                 "low",
                 "minimal"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/meta/muse-spark-1.3-contributor"
         },
         {
             "id": "z-ai/glm-5.3-flash",
@@ -407,7 +421,8 @@
                 "high",
                 "low"
             ],
-            "default_effort": "max"
+            "default_effort": "max",
+            "detailed_info_link": "https://openrouter.ai/z-ai/glm-5.3-flash"
         },
         {
             "id": "deepseek/deepseek-v4-pro-0813",
@@ -432,7 +447,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813"
         },
         {
             "id": "deepseek/deepseek-v4-flash-0731",
@@ -457,7 +473,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/deepseek/deepseek-v4-flash-0731"
         },
         {
             "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -481,7 +498,8 @@
                 "medium",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free"
         },
         {
             "id": "x-ai/grok-4.3",
@@ -508,7 +526,8 @@
                 "low",
                 "none"
             ],
-            "default_effort": "low"
+            "default_effort": "low",
+            "detailed_info_link": "https://openrouter.ai/x-ai/grok-4.3"
         },
         {
             "id": "openai/gpt-5.5-pro",
@@ -534,7 +553,8 @@
                 "high",
                 "medium"
             ],
-            "default_effort": "medium"
+            "default_effort": "medium",
+            "detailed_info_link": "https://openrouter.ai/openai/gpt-5.5-pro"
         },
         {
             "id": "deepseek/deepseek-v4-pro",
@@ -551,14 +571,15 @@
             "output_modalities": [
                 "text"
             ],
-            "price_prompt_per_1m": 0.77754,
-            "price_completion_per_1m": 1.5710000000000002,
+            "price_prompt_per_1m": 0.8899999999999999,
+            "price_completion_per_1m": 1.5069,
             "supported_efforts": [
                 "xhigh",
                 "high",
                 "none"
             ],
-            "default_effort": "high"
+            "default_effort": "high",
+            "detailed_info_link": "https://openrouter.ai/deepseek/deepseek-v4-pro"
         },
         {
             "id": "google/gemma-4-26b-a4b-it",
@@ -577,10 +598,11 @@
             "output_modalities": [
                 "text"
             ],
-            "price_prompt_per_1m": 0.09,
-            "price_completion_per_1m": 0.3,
+            "price_prompt_per_1m": 0.0675,
+            "price_completion_per_1m": 0.22499999999999998,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/google/gemma-4-26b-a4b-it"
         },
         {
             "id": "google/gemma-4-26b-a4b-it:free",
@@ -602,7 +624,8 @@
             "price_prompt_per_1m": 0.0,
             "price_completion_per_1m": 0.0,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/google/gemma-4-26b-a4b-it:free"
         },
         {
             "id": "google/gemma-4-31b-it",
@@ -624,7 +647,8 @@
             "price_prompt_per_1m": 0.19999999999999998,
             "price_completion_per_1m": 0.39999999999999997,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/google/gemma-4-31b-it"
         },
         {
             "id": "google/gemma-4-31b-it:free",
@@ -646,7 +670,8 @@
             "price_prompt_per_1m": 0.0,
             "price_completion_per_1m": 0.0,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/google/gemma-4-31b-it:free"
         },
         {
             "id": "x-ai/grok-4.20",
@@ -668,7 +693,8 @@
             "price_prompt_per_1m": 1.25,
             "price_completion_per_1m": 2.5,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/x-ai/grok-4.20"
         },
         {
             "id": "google/gemma-3-27b-it",
@@ -689,7 +715,8 @@
             "price_prompt_per_1m": 0.08,
             "price_completion_per_1m": 0.44999999999999996,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/google/gemma-3-27b-it"
         },
         {
             "id": "openrouter/auto",
@@ -714,7 +741,8 @@
             "price_prompt_per_1m": -1000000.0,
             "price_completion_per_1m": -1000000.0,
             "supported_efforts": null,
-            "default_effort": null
+            "default_effort": null,
+            "detailed_info_link": "https://openrouter.ai/openrouter/auto"
         }
     ]
 }

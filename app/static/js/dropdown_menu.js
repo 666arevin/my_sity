@@ -112,3 +112,101 @@ DropMenu_2.addEventListener(
     (event) => ChooseListItem(
         event, ParentContainer_2, Button_2
     ))
+
+/**
+ * Класс для динамической отрисовки каталога моделей ИИ.
+ */
+class ModelsRenderer {
+    constructor(containerSelector, endpoint = '/get_models') {
+        this.container = document.querySelector(containerSelector);
+        this.endpoint = endpoint;
+    }
+
+    /**
+     * Форматирует число контекста (например, 128000 -> 128k).
+     */
+    _formatContext(value) {
+        if (!value || typeof value !== 'number') return 'None';
+        return value >= 1000 ? `${Math.round(value / 1000)}k` : value;
+    }
+
+    /**
+     * Создает DOM-элемент строки модели.
+     */
+    _createRowElement(model) {
+        const li = document.createElement('li');
+        li.className = 'drop-menu-item table-row';
+
+        // Сохраняем дополнительные поля в dataset
+        li.dataset.inputModalities = JSON.stringify(model.input_modalities || []);
+        li.dataset.supportedEfforts = JSON.stringify(model.supported_efforts || []);
+        li.dataset.defaultEffort = model.default_effort || '';
+
+        // Обработка цен (проверка на отрицательные значения как заглушки или null и округление до 2 знаков)
+        const formatPrice = (p) => (p === null || typeof p !== 'number' || p < 0 ? '-' : p.toFixed(2));
+        
+        // Формируем контент для колонки Info. 
+        // Иконка лежит в потоке для центровки, а .cell-link — абсолютный оверлей для клика.
+        let infoContent = '';
+        if (model.detailed_info_link) {
+            infoContent = `<span class="more-info-icon">🔗</span><a href="${model.detailed_info_link}" target="_blank" class="cell-link"></a>`;
+        } else {
+            infoContent = '<span></span>'; // Пустое место для сохранения структуры
+        }
+
+        // Порядок согласно Варианту Б: name | prompt | completion | context | intelligence | info
+        li.innerHTML = `
+            <span class="main-info cell">${model.model_name}<a href="#" class="cell-link"></a></span>
+            <span class="cell">${formatPrice(model.price_prompt_per_1m)} <a href="#" class="cell-link"></a></span>
+            <span class="cell">${formatPrice(model.price_completion_per_1m)} <a href="#" class="cell-link"></a></span>
+            <span class="cell">${this._formatContext(model.context_length)}<a href="#" class="cell-link"></a></span>
+            <span class="cell">${model.intelligence_index ?? '-'} <a href="#" class="cell-link"></a></span>
+            <span class="cell">${infoContent}</span>
+        `;
+        return li;
+    }
+
+    /**
+     * Загружает данные и перерисовывает список.
+     */
+    async fetchAndRender() {
+        try {
+            const response = await fetch(this.endpoint);
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            
+            const json = await response.json();
+            const models = json.data || [];
+
+            this.render(models);
+        } catch (error) {
+            console.error("ModelsRenderer: Ошибка при загрузке или рендеринге моделей:", error);
+        }
+    }
+
+    /**
+     * Рендерит массив моделей в контейнер.
+     */
+    render(models) {
+        if (!this.container) {
+            console.warn("ModelsRenderer: Контейнер не найден.");
+            return;
+        }
+
+        // Удаляем все текущие элементы кроме заголовка (.table-header)
+        const header = this.container.querySelector('.table-header');
+        while (this.container.firstChild && this.container.firstChild !== header) {
+            this.container.removeChild(this.container.firstChild);
+        }
+
+        // Добавляем новые строки
+        models.forEach(model => {
+            this.container.appendChild(this._createRowElement(model));
+        });
+    }
+}
+
+// Инициализация рендерера моделей после загрузки документа
+document.addEventListener('DOMContentLoaded', () => {
+    const modelsRenderer = new ModelsRenderer('.first-drop-list');
+    modelsRenderer.fetchAndRender();
+});

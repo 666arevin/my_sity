@@ -112,7 +112,7 @@ def user_input():
     chat_service.save_message(chat_id, role, content, ai_v, message_time)
 
     try:
-        ai_stream = ai_agent.request(content, stream=True)
+        ai_stream = ai_agent.request(content, stream=True, model="perplexity/pplx-decider-v1.3:free")
     except AIError as error:
 
         # даже если ИИ недоступен, сохраняем сообщение с ошибкой в БД
@@ -267,3 +267,17 @@ def delete_chat():
         return jsonify({"error": "Чат с указанным id не найден."}), 404
 
     return jsonify({"success": True}), 200
+
+
+@app.route("/get_models", methods=["GET"])
+def load_models_data():
+
+    # проверка что файл существует
+    file_path = DATA_DIR / "models_catalog.json"
+    if not file_path.exists():
+        return jsonify({"error": "Нет данных о моделях на сервере. Попробуйте позже."}), 404
+    
+    with open(file_path, mode="r", encoding="utf-8") as f:
+        models_data: dict = json.load(f)
+
+    return jsonify(models_data)
