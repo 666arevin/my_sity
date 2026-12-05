@@ -6,7 +6,7 @@ from requests import HTTPError, Timeout, ConnectionError, RequestException
 import dotenv
 import os
 from pathlib import Path
-from .exceptions import AIError, UnexpectedError
+from .exceptions import AIError, UnexpectedError, NonExistentModel
 
 # загружаем ключ из .env
 dotenv.load_dotenv()
@@ -45,7 +45,7 @@ class AIAgent():
         # адрес API OpenRouter
         self.url = config["url"]
         # псевдонимы моделей и их реальные названия
-        self.models: dict = config["models"]
+        self.models: list = config["models"]
         # тексты ошибок для пользователя по коду ответа OpenRouter,
         # ключи в json всегда строки: "429", а не 429
         self.http_errors: dict = config["http_errors"]
@@ -62,7 +62,7 @@ class AIAgent():
     def request(
         self,
         prompt: str,
-        model: str = "nvidia_nemotron",
+        model: str = "nvidia/nemotron-3.5-super-vl:free",
         sys_prompt: str = "default",
         stream: bool = False
     ) -> Generator[str, None, None] | str:
@@ -70,34 +70,39 @@ class AIAgent():
 
         Args:
             prompt (str): Ввод пользователя
-            model (str, optional): Название модели, котрую
-            неоходимо использовать. Defaults to "nvidia_nemotron".
-            sys_prompt (str, optional): Ключ системного промпта
-            из sys_prompts. Defaults to "default".
-            stream (bool, optional): True - ответ стримингом (генератор
-            чанков), False - сразу весь ответ строкой. Defaults to False.
+            model (str, optional): Название модели, которую необходимо использовать.
+                                   Defaults to "nvidia/nemotron-3.5-super-vl:free".
+            sys_prompt (str, optional): Ключ системного промпта из sys_prompts.
+                                        Defaults to "default".
+            stream (bool, optional): True - ответ стримингом (генератор чанков),
+                                     False - сразу весь ответ строкой. Defaults to False.
 
         Returns:
             Generator[str] | str: генератор чанков при stream=True,
             иначе полный текст ответа ИИ
         """
         self.logger.debug("Начал работу")
-        # получаем реальное название модели по псевдониму
-        model_pik = self.models.get(model)
+
+        # Проверяем, существует ли указанная модель в списке доступных
+        if model not in self.models:
+            raise NonExistentModel()
+
+        # Безопасное получение системного промпта
+        system_content = self.sys_prompts.get(sys_prompt, self.sys_prompts.get("default"))
 
         # тело запроса к ИИ, общее для обоих режимов
         payload = {
-            "model": model_pik,
+            "model": model,
             "stream": stream,
             "messages": [
                 {
-                "role": "system",
-                "content": self.sys_prompts[sys_prompt]
-            },
-            {
-                "role": "user",
-                "content": prompt
-            }
+                    "role": "system",
+                    "content": system_content
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
             ],
             "provider": self.provider,
             "route": self.route,

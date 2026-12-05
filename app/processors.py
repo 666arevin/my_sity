@@ -64,7 +64,6 @@ class ChatService:
         if make_summary:
             retelling = self.ai_agent.request(
                 content,
-                model="nvidia_nemotron",
                 sys_prompt="summary",
                 stream=False
             )

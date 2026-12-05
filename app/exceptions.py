@@ -30,3 +30,16 @@ class UnexpectedError(Exception):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
+
+class NonExistentModel(Exception):
+    """Ошибка: выбранная ИИ модель не существует.
+
+    Args:
+        message (str): текст ошибки. Defaults to "Выбранная модель не найдена".
+        status_code (int, optional): статус код ошибки. Defaults to 404.
+    """
+
+    def __init__(self, message: str = "Выбранная модель не найдена", status_code: int = 404):
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code

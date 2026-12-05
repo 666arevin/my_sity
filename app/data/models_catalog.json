@@ -1,0 +1,720 @@
+{
+    "data": [
+        {
+            "id": "google/gemini-4-neon",
+            "model_name": "Google: Gemini 4 Neon",
+            "intelligence_index": 62,
+            "coding_index": null,
+            "finance_and_accounting_index": 65,
+            "healthcare_and_medical_index": 60,
+            "economics_index": 62,
+            "context_length": 1048576,
+            "input_modalities": [
+                "audio",
+                "file",
+                "image",
+                "text",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 3.0,
+            "price_completion_per_1m": 15.0,
+            "supported_efforts": [
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "openai/gpt-6.2-astra",
+            "model_name": "OpenAI: GPT-6.2 Astra",
+            "intelligence_index": 62,
+            "coding_index": null,
+            "finance_and_accounting_index": 61,
+            "healthcare_and_medical_index": 57,
+            "economics_index": 61,
+            "context_length": 1050000,
+            "input_modalities": [
+                "file",
+                "image",
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 8.0,
+            "price_completion_per_1m": 40.0,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "openai/gpt-6.2-sol",
+            "model_name": "OpenAI: GPT-6.2 Sol",
+            "intelligence_index": 57,
+            "coding_index": null,
+            "finance_and_accounting_index": 57,
+            "healthcare_and_medical_index": 53,
+            "economics_index": 57,
+            "context_length": 1050000,
+            "input_modalities": [
+                "file",
+                "image",
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 2.0,
+            "price_completion_per_1m": 10.0,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "baidu/ernie-5.5-flash-preview:free",
+            "model_name": "Baidu: ERNIE-5.5-Flash-Preview (free)",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 1024000,
+            "input_modalities": [
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0,
+            "price_completion_per_1m": 0.0,
+            "supported_efforts": [
+                "high",
+                "medium",
+                "low",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "deepseek/deepseek-v4.1-flash-1017",
+            "model_name": "DeepSeek: DeepSeek V4.1 Flash 1017",
+            "intelligence_index": 32,
+            "coding_index": null,
+            "finance_and_accounting_index": 42,
+            "healthcare_and_medical_index": 41,
+            "economics_index": 38,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text",
+                "image"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.02,
+            "price_completion_per_1m": 0.19999999999999998,
+            "supported_efforts": [
+                "max",
+                "high",
+                "low",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "nvidia/nemotron-3.5-super-vl:free",
+            "model_name": "NVIDIA: Nemotron 3.5 Super VL (free)",
+            "intelligence_index": 14,
+            "coding_index": null,
+            "finance_and_accounting_index": 27,
+            "healthcare_and_medical_index": 21,
+            "economics_index": 26,
+            "context_length": 1000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0,
+            "price_completion_per_1m": 0.0,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "anthropic/claude-haiku-5.5",
+            "model_name": "Anthropic: Claude Haiku 5.5",
+            "intelligence_index": 37,
+            "coding_index": null,
+            "finance_and_accounting_index": 44,
+            "healthcare_and_medical_index": 37,
+            "economics_index": 43,
+            "context_length": 1000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.09999999999999999,
+            "price_completion_per_1m": 0.5,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low",
+                "none"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "openai/gpt-6.1-sol",
+            "model_name": "OpenAI: GPT-6.1 Sol",
+            "intelligence_index": 55,
+            "coding_index": null,
+            "finance_and_accounting_index": 56,
+            "healthcare_and_medical_index": 52,
+            "economics_index": 56,
+            "context_length": 1050000,
+            "input_modalities": [
+                "file",
+                "image",
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 2.0,
+            "price_completion_per_1m": 10.0,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "anthropic/claude-sonnet-5.5",
+            "model_name": "Anthropic: Claude Sonnet 5.5",
+            "intelligence_index": 55,
+            "coding_index": null,
+            "finance_and_accounting_index": 56,
+            "healthcare_and_medical_index": 54,
+            "economics_index": 54,
+            "context_length": 1000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 2.0,
+            "price_completion_per_1m": 10.0,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "openai/gpt-6-luna",
+            "model_name": "OpenAI: GPT-6 Luna",
+            "intelligence_index": 28,
+            "coding_index": null,
+            "finance_and_accounting_index": 34,
+            "healthcare_and_medical_index": 35,
+            "economics_index": 35,
+            "context_length": 1050000,
+            "input_modalities": [
+                "file",
+                "image",
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.09999999999999999,
+            "price_completion_per_1m": 0.5,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low",
+                "none"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "anthropic/claude-opus-5.5",
+            "model_name": "Anthropic: Claude Opus 5.5",
+            "intelligence_index": 59,
+            "coding_index": null,
+            "finance_and_accounting_index": 59,
+            "healthcare_and_medical_index": 58,
+            "economics_index": 60,
+            "context_length": 1000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 4.0,
+            "price_completion_per_1m": 20.0,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "x-ai/grok-4.7",
+            "model_name": "SpaceXSI: Grok 4.7",
+            "intelligence_index": 35,
+            "coding_index": null,
+            "finance_and_accounting_index": 52,
+            "healthcare_and_medical_index": 47,
+            "economics_index": 46,
+            "context_length": 500000,
+            "input_modalities": [
+                "text",
+                "image",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 2.0,
+            "price_completion_per_1m": 6.0,
+            "supported_efforts": [
+                "xhigh",
+                "high",
+                "medium",
+                "low"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "deepseek/deepseek-v4.1-flash",
+            "model_name": "DeepSeek: DeepSeek V4.1 Flash",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text",
+                "image"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0503,
+            "price_completion_per_1m": 0.48,
+            "supported_efforts": [
+                "max",
+                "high",
+                "low",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "meta/muse-spark-1.3-contributor",
+            "model_name": "Meta: Muse Spark 1.3 Contributor",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text",
+                "image",
+                "video",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.09999999999999999,
+            "price_completion_per_1m": 0.19999999999999998,
+            "supported_efforts": [
+                "max",
+                "xhigh",
+                "high",
+                "medium",
+                "low",
+                "minimal"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "z-ai/glm-5.3-flash",
+            "model_name": "Z.ai: GLM 5.3 Flash",
+            "intelligence_index": 28,
+            "coding_index": null,
+            "finance_and_accounting_index": 39,
+            "healthcare_and_medical_index": 37,
+            "economics_index": 35,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text",
+                "image",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.15,
+            "price_completion_per_1m": 0.5,
+            "supported_efforts": [
+                "max",
+                "high",
+                "low"
+            ],
+            "default_effort": "max"
+        },
+        {
+            "id": "deepseek/deepseek-v4-pro-0813",
+            "model_name": "DeepSeek: DeepSeek V4 Pro 0813",
+            "intelligence_index": 23,
+            "coding_index": null,
+            "finance_and_accounting_index": 30,
+            "healthcare_and_medical_index": null,
+            "economics_index": 29,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.1307,
+            "price_completion_per_1m": 4.4,
+            "supported_efforts": [
+                "max",
+                "high",
+                "low",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "deepseek/deepseek-v4-flash-0731",
+            "model_name": "DeepSeek: DeepSeek V4 Flash 0731",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0458,
+            "price_completion_per_1m": 0.27,
+            "supported_efforts": [
+                "max",
+                "high",
+                "low",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "model_name": "NVIDIA: Nemotron 3 Ultra (free)",
+            "intelligence_index": 12,
+            "coding_index": null,
+            "finance_and_accounting_index": 24,
+            "healthcare_and_medical_index": 18,
+            "economics_index": 24,
+            "context_length": 1000000,
+            "input_modalities": [
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0,
+            "price_completion_per_1m": 0.0,
+            "supported_efforts": [
+                "high",
+                "medium",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "x-ai/grok-4.3",
+            "model_name": "SpaceXSI: Grok 4.3",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 1000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 1.25,
+            "price_completion_per_1m": 2.5,
+            "supported_efforts": [
+                "high",
+                "medium",
+                "low",
+                "none"
+            ],
+            "default_effort": "low"
+        },
+        {
+            "id": "openai/gpt-5.5-pro",
+            "model_name": "OpenAI: GPT-5.5 Pro",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 1050000,
+            "input_modalities": [
+                "file",
+                "image",
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 30.0,
+            "price_completion_per_1m": 180.0,
+            "supported_efforts": [
+                "xhigh",
+                "high",
+                "medium"
+            ],
+            "default_effort": "medium"
+        },
+        {
+            "id": "deepseek/deepseek-v4-pro",
+            "model_name": "DeepSeek: DeepSeek V4 Pro 0423",
+            "intelligence_index": 21,
+            "coding_index": null,
+            "finance_and_accounting_index": 28,
+            "healthcare_and_medical_index": null,
+            "economics_index": 28,
+            "context_length": 1048576,
+            "input_modalities": [
+                "text"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.77754,
+            "price_completion_per_1m": 1.5710000000000002,
+            "supported_efforts": [
+                "xhigh",
+                "high",
+                "none"
+            ],
+            "default_effort": "high"
+        },
+        {
+            "id": "google/gemma-4-26b-a4b-it",
+            "model_name": "Google: Gemma 4 26B A4B ",
+            "intelligence_index": 4,
+            "coding_index": null,
+            "finance_and_accounting_index": 7,
+            "healthcare_and_medical_index": null,
+            "economics_index": 8,
+            "context_length": 262144,
+            "input_modalities": [
+                "image",
+                "text",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.09,
+            "price_completion_per_1m": 0.3,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "google/gemma-4-26b-a4b-it:free",
+            "model_name": "Google: Gemma 4 26B A4B  (free)",
+            "intelligence_index": 4,
+            "coding_index": null,
+            "finance_and_accounting_index": 7,
+            "healthcare_and_medical_index": null,
+            "economics_index": 8,
+            "context_length": 262144,
+            "input_modalities": [
+                "image",
+                "text",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0,
+            "price_completion_per_1m": 0.0,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "google/gemma-4-31b-it",
+            "model_name": "Google: Gemma 4 31B",
+            "intelligence_index": 4,
+            "coding_index": null,
+            "finance_and_accounting_index": 8,
+            "healthcare_and_medical_index": null,
+            "economics_index": 10,
+            "context_length": 262144,
+            "input_modalities": [
+                "image",
+                "text",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.19999999999999998,
+            "price_completion_per_1m": 0.39999999999999997,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "google/gemma-4-31b-it:free",
+            "model_name": "Google: Gemma 4 31B (free)",
+            "intelligence_index": 4,
+            "coding_index": null,
+            "finance_and_accounting_index": 8,
+            "healthcare_and_medical_index": null,
+            "economics_index": 10,
+            "context_length": 262144,
+            "input_modalities": [
+                "image",
+                "text",
+                "video"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.0,
+            "price_completion_per_1m": 0.0,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "x-ai/grok-4.20",
+            "model_name": "SpaceXSI: Grok 4.20",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 2000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "file"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 1.25,
+            "price_completion_per_1m": 2.5,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "google/gemma-3-27b-it",
+            "model_name": "Google: Gemma 3 27B",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 131072,
+            "input_modalities": [
+                "text",
+                "image"
+            ],
+            "output_modalities": [
+                "text"
+            ],
+            "price_prompt_per_1m": 0.08,
+            "price_completion_per_1m": 0.44999999999999996,
+            "supported_efforts": null,
+            "default_effort": null
+        },
+        {
+            "id": "openrouter/auto",
+            "model_name": "Auto Router",
+            "intelligence_index": null,
+            "coding_index": null,
+            "finance_and_accounting_index": null,
+            "healthcare_and_medical_index": null,
+            "economics_index": null,
+            "context_length": 2000000,
+            "input_modalities": [
+                "text",
+                "image",
+                "audio",
+                "file",
+                "video"
+            ],
+            "output_modalities": [
+                "text",
+                "image"
+            ],
+            "price_prompt_per_1m": -1000000.0,
+            "price_completion_per_1m": -1000000.0,
+            "supported_efforts": null,
+            "default_effort": null
+        }
+    ]
+}
